@@ -1,5 +1,5 @@
 # Build stage
-FROM python:3.13-slim AS builder
+FROM python:3.14-slim AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ COPY . .
 RUN uv sync --frozen --no-dev --no-editable || uv sync --no-dev --no-editable
 
 # Runtime stage — no uv, no source, just the venv
-FROM python:3.13-slim
+FROM python:3.14-slim
 
 RUN groupadd --system --gid 999 app \
     && useradd --system --gid 999 --uid 999 --create-home app
