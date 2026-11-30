@@ -4,6 +4,10 @@
 #     cross_test/go_helper, which are not watched and are updated by hand, and the
 #     Python starter's floors, which are customer-facing and changed by hand
 #     (python/CLAUDE.md).
+#   * Also checked by hand, because Dependabot cannot or should not: the starters'
+#     Docker base images (a docker entry would propose non-LTS tags such as Node 27
+#     or .NET 11, and the floating tags already pick up patch releases), and the
+#     Buf CLI pin, the buf.gen.yaml plugin pins and buf.lock.
 #   * Every entry uses `patterns: ["*"]`. In a multi-ecosystem group Dependabot
 #     updates only what matches the group's patterns and never opens a pull
 #     request for anything else (dependabot-core,
@@ -36,8 +40,11 @@ multi-ecosystem-groups:
       prefix: "chore(deps)"
 
 updates:
+  # "/" covers .github/workflows only; the composite actions need their own directories.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     multi-ecosystem-group: "ci-batch"
     patterns: ["*"]
     cooldown:
@@ -72,6 +79,13 @@ updates:
     directory: "/python"
     multi-ecosystem-group: "ci-batch"
     patterns: ["*"]
+    # The SDK's floors in python/sdk/pyproject.toml are what customers install against.
+    # Without this, Dependabot raises every floor to the newest release (it did, to
+    # grpcio-health-checking>=1.85.4 in #472). It now moves uv.lock and leaves a floor
+    # alone unless the new release falls outside it, as the exact
+    # protoc-gen-connectrpc pin does: a batch that moves that pin must raise the
+    # connectrpc floor in python/sdk/pyproject.toml in the same pull request.
+    versioning-strategy: "increase-if-necessary"
     cooldown:
       default-days: 3
 
