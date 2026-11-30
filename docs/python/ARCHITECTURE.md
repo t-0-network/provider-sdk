@@ -296,7 +296,7 @@ ConnectRPC was chosen over gRPC for its HTTP/1.1 compatibility, simpler deployme
 | ECDSA Crypto | pycryptodome | `pycryptodome>=4.6.0` | `Crypto.PublicKey.ECC`, `Crypto.Signature.DSS` | secp256k1 keys and ECDSA, from 4.4. The floor is 4.6, which refuses the point at infinity (`04` and 64 zero bytes) as a public key |
 | Keccak Hash | pycryptodome | `pycryptodome>=4.6.0` | `Crypto.Hash.keccak` | Legacy Keccak-256 implementation. Not `pysha3` (incompatible with Python 3.13) and not `hashlib.sha3_256` (NIST SHA-3, different padding) |
 | Validation | protovalidate | `protovalidate>=2.1` | `protovalidate` | Checks provider responses against the `buf.validate` rules in the protos. The SDK reads 2.0's error types and field paths, and the floor is 2.1 because 2.0 fails to import with protobuf-py 0.7, which connectrpc 0.13 allows |
-| Health | grpcio-health-checking | `grpcio-health-checking>=1.60` | `grpc_health.v1` | The `grpc.health.v1` messages of the health service |
+| Health | grpcio-health-checking | `grpcio-health-checking>=1.82.1` | `grpc_health.v1` | The `grpc.health.v1` messages of the health service |
 | Env Loading | python-dotenv | `python-dotenv>=1.0` | `dotenv` | Template .env file handling (template dependency) |
 
 #### Rejected Alternatives
@@ -886,7 +886,7 @@ The starter template in `starter/template/` is a complete, runnable application.
 - **`handler/payment_sync.py`** -- `ProviderServiceSyncImplementation` (sync) class, parallel to `payment.py` but with regular `def` methods for use with WSGI servers.
 - **`publish_quotes.py`** -- Publishes sample pay-out quotes every 5 seconds by default, via `network_client.update_quote()`. Each quote expires at publish time + publishing interval + 35 s. Demonstrates quote bands with rates and amounts.
 - **`get_quote.py`** -- Requests a sample quote from the network. Demonstrates the `GetQuoteRequest` API.
-- **`Dockerfile`** -- Multi-stage build using `python:3.13-slim` with `uv` for fast dependency installation.
+- **`Dockerfile`** -- Multi-stage build using `python:3.14-slim` with `uv` for fast dependency installation.
 - **`.env.example`** -- Template with default values including the sandbox network public key.
 
 ### 4.7 Testing Architecture
