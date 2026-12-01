@@ -1,6 +1,7 @@
 """Tests for key conversion utilities, using Go SDK test vectors."""
 
 import pytest
+from Crypto.PublicKey import ECC
 from Crypto.PublicKey.ECC import EccKey
 from t0_provider_sdk._messages import PUBLIC_KEY_NOT_A_POINT
 from t0_provider_sdk.crypto.keys import (
@@ -148,3 +149,31 @@ def test_key_in_another_encoding_is_refused(encoding):
     data = encoded.encode() if isinstance(encoded, str) else encoded
     with pytest.raises(ValueError, match=f"^{PUBLIC_KEY_NOT_A_POINT}$"):
         _parse_public_key(data.hex())
+
+
+# secp256k1 has no OpenSSH form, so these keys are P-256. pycryptodome imports an OpenSSH key, and from 4.7 also one
+# whose comment has spaces (GH#974) and an OpenSSH certificate (GH#843), which it returns as the certified key.
+_OPENSSH_P256_KEY = (
+    ECC.construct(curve="P-256", d=int(PRIVATE_KEY_HEX_1, 16)).public_key().export_key(format="OpenSSH").strip()
+)
+_OPENSSH_P256_CERTIFICATE = (
+    "ecdsa-sha2-nistp256-cert-v01@openssh.com AAAAKGVjZHNhLXNoYTItbmlzdHAyNTYtY2VydC12MDFAb3BlbnNzaC5jb20A"
+    "AAAgCNu+oTdXNVCr6zklgHi8gPTfRKo4ZyLqTfrObve2WpEAAAAIbmlzdHAyNTYAAABBBD/ZmzIhO8jrZLwOVHmJVSUMyVJqhB2eY"
+    "bjRZ4kflReuoe2siSHKs1TskaeyqHIw0+EoH6YDcux7NBHDQuoY30sAAAAAAAAAAAAAAAEAAAAEdGVzdAAAAAgAAAAEdGVzdAAAAA"
+    "AAAAAA//////////8AAAAAAAAAggAAABVwZXJtaXQtWDExLWZvcndhcmRpbmcAAAAAAAAAF3Blcm1pdC1hZ2VudC1mb3J3YXJkaW5"
+    "nAAAAAAAAABZwZXJtaXQtcG9ydC1mb3J3YXJkaW5nAAAAAAAAAApwZXJtaXQtcHR5AAAAAAAAAA5wZXJtaXQtdXNlci1yYwAAAAAA"
+    "AAAAAAAAMwAAAAtzc2gtZWQyNTUxOQAAACBuKee5820+AlF5s/eXXRDtMIjUxd/M6fGUzvjsJmUtPAAAAFMAAAALc3NoLWVkMjU1M"
+    "TkAAABA/kY1tlETjtZ2ZjahcbQdV5ezhPdF8sMYuDkJ8gQhP9V02LPwULhLQVMbRk7F0FAo17KU7AlIayb1jBB38nSfBg=="
+)
+
+
+@pytest.mark.parametrize(
+    "encoded",
+    [_OPENSSH_P256_KEY, _OPENSSH_P256_KEY + " a comment with spaces", _OPENSSH_P256_CERTIFICATE],
+    ids=["key", "key with spaces in its comment", "certificate"],
+)
+def test_openssh_key_is_refused(encoded):
+    """pycryptodome's parser imports these forms; rule V2 refuses them before they reach it."""
+    with pytest.raises(ValueError, match=f"^{PUBLIC_KEY_NOT_A_POINT}$"):
+        _parse_public_key(encoded.encode().hex())
+    assert ECC.import_key(encoded).curve == "NIST P-256"
