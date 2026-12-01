@@ -346,12 +346,6 @@ class TestCrossVectorsPublicKeyFromPrivateKey:
                 public_key_from_private_key(vec["input"])
 
 
-# The approved exception to S6 (docs/CROSS_SDK_RULES.md): pycryptodome refuses to sign a digest that is
-# 0 mod n (Legrandin/pycryptodome#976). The case fails once a release signs it: then raise the floor in
-# sdk/pyproject.toml to that release, and remove the exception.
-_PYCRYPTODOME_976 = "digest-equals-n"
-
-
 class TestCrossVectorsSignerCases:
     """new_signer_from_hex's signer over fixed digests: 65 bytes r || s || v and the 65-byte
     uncompressed key, or the error for a digest that is not 32 bytes (signer_cases)."""
@@ -362,9 +356,6 @@ class TestCrossVectorsSignerCases:
         digest = bytes.fromhex(vec["digest"])
         if "error" in vec:
             with pytest.raises(ValueError, match=f"^{re.escape(vec['error'])}$"):
-                sign(digest)
-        elif vec["name"] == _PYCRYPTODOME_976:
-            with pytest.raises(AssertionError):
                 sign(digest)
         else:
             signature, public_key = sign(digest)
