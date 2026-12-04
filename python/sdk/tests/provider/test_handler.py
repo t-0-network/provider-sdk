@@ -35,7 +35,12 @@ from tzero.v1.manage.kyc_sharing.file_connect import KycFileServiceASGIApplicati
 from tzero.v1.payment import provider_pb2 as payment_pb2
 from tzero.v1.payment import quote_pb2
 from tzero.v1.payment.provider_connect import ProviderServiceASGIApplication, ProviderServiceWSGIApplication
-from tzero.v1.payment.quote_connect import QuoteServiceASGIApplication, QuoteServiceWSGIApplication
+from tzero.v1.payment.quote_connect import (
+    QuoteService,
+    QuoteServiceASGIApplication,
+    QuoteServiceSync,
+    QuoteServiceWSGIApplication,
+)
 
 from .unevaluable_rule import TYPE_NAME as UNEVALUABLE_TYPE_NAME
 from .unevaluable_rule import UnevaluableRule
@@ -879,7 +884,7 @@ def test_health_check_is_post_only(transport):
     assert _status(transport, "GET", CHECK_PATH, query="encoding=proto&message=") == 501
 
 
-class _CountingQuoteService:
+class _CountingQuoteService(QuoteService):
     """QuoteService, whose GetQuotes is NO_SIDE_EFFECTS: Connect serves it over GET as well."""
 
     def __init__(self) -> None:
@@ -890,8 +895,11 @@ class _CountingQuoteService:
         return quote_pb2.GetQuotesResponse()
 
 
-class _CountingQuoteServiceSync(_CountingQuoteService):
-    def get_quotes(self, request, ctx):  # type: ignore[override]
+class _CountingQuoteServiceSync(QuoteServiceSync):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def get_quotes(self, request, ctx):
         self.calls += 1
         return quote_pb2.GetQuotesResponse()
 

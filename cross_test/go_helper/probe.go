@@ -203,6 +203,7 @@ var (
 		ClientQuoteId:   "q",
 		Amount:          &common.Decimal{Unscaled: 1},
 		PayInProviderId: 1,
+		PayoutRate:      &payment.PayoutRate{Rate: &common.Decimal{Unscaled: 1}, Fix: &common.Decimal{}},
 		TravelRuleData: &payment.PayoutRequest_TravelRuleData{
 			Originator:  []*ivms.Person{person()},
 			Beneficiary: []*ivms.Person{person()},
