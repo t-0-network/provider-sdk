@@ -105,6 +105,87 @@ func (x *GetQuotesResponse) GetQuotes() []*GetQuotesResponse_CurrencyQuote {
 	return nil
 }
 
+type GetPaymentAttributesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPaymentAttributesRequest) Reset() {
+	*x = GetPaymentAttributesRequest{}
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPaymentAttributesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPaymentAttributesRequest) ProtoMessage() {}
+
+func (x *GetPaymentAttributesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPaymentAttributesRequest.ProtoReflect.Descriptor instead.
+func (*GetPaymentAttributesRequest) Descriptor() ([]byte, []int) {
+	return file_tzero_v1_payment_quote_proto_rawDescGZIP(), []int{2}
+}
+
+type GetPaymentAttributesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One entry per payout provider and currency.
+	ProviderAttributes []*GetPaymentAttributesResponse_ProviderAttributes `protobuf:"bytes,10,rep,name=provider_attributes,json=providerAttributes,proto3" json:"provider_attributes,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *GetPaymentAttributesResponse) Reset() {
+	*x = GetPaymentAttributesResponse{}
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPaymentAttributesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPaymentAttributesResponse) ProtoMessage() {}
+
+func (x *GetPaymentAttributesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPaymentAttributesResponse.ProtoReflect.Descriptor instead.
+func (*GetPaymentAttributesResponse) Descriptor() ([]byte, []int) {
+	return file_tzero_v1_payment_quote_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetPaymentAttributesResponse) GetProviderAttributes() []*GetPaymentAttributesResponse_ProviderAttributes {
+	if x != nil {
+		return x.ProviderAttributes
+	}
+	return nil
+}
+
 // * All pay-out quotes for one currency, grouped by payment method.
 type GetQuotesResponse_CurrencyQuote struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -117,7 +198,7 @@ type GetQuotesResponse_CurrencyQuote struct {
 
 func (x *GetQuotesResponse_CurrencyQuote) Reset() {
 	*x = GetQuotesResponse_CurrencyQuote{}
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[2]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -129,7 +210,7 @@ func (x *GetQuotesResponse_CurrencyQuote) String() string {
 func (*GetQuotesResponse_CurrencyQuote) ProtoMessage() {}
 
 func (x *GetQuotesResponse_CurrencyQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[2]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -171,7 +252,7 @@ type GetQuotesResponse_CurrencyQuote_PaymentMethodQuote struct {
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote) Reset() {
 	*x = GetQuotesResponse_CurrencyQuote_PaymentMethodQuote{}
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[3]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +264,7 @@ func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote) String() string {
 func (*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote) ProtoMessage() {}
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[3]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -229,7 +310,7 @@ type GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote struct {
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote) Reset() {
 	*x = GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote{}
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[4]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -241,7 +322,7 @@ func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote) Strin
 func (*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote) ProtoMessage() {}
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[4]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -291,7 +372,7 @@ type GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_ProviderBa
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_ProviderBalance) Reset() {
 	*x = GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_ProviderBalance{}
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[5]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -304,7 +385,7 @@ func (*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Provider
 }
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_ProviderBalance) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[5]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +432,7 @@ type GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote stru
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote) Reset() {
 	*x = GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote{}
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[6]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -363,7 +444,7 @@ func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote)
 func (*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote) ProtoMessage() {}
 
 func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_quote_proto_msgTypes[6]
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -414,11 +495,72 @@ func (x *GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote)
 	return nil
 }
 
+type GetPaymentAttributesResponse_ProviderAttributes struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// * ISO 4217 pay-out currency code, e.g. EUR, GBP.
+	Currency      string             `protobuf:"bytes,10,opt,name=currency,proto3" json:"currency,omitempty"`
+	ProviderId    int32              `protobuf:"varint,20,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
+	Attributes    *PaymentAttributes `protobuf:"bytes,30,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPaymentAttributesResponse_ProviderAttributes) Reset() {
+	*x = GetPaymentAttributesResponse_ProviderAttributes{}
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPaymentAttributesResponse_ProviderAttributes) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPaymentAttributesResponse_ProviderAttributes) ProtoMessage() {}
+
+func (x *GetPaymentAttributesResponse_ProviderAttributes) ProtoReflect() protoreflect.Message {
+	mi := &file_tzero_v1_payment_quote_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPaymentAttributesResponse_ProviderAttributes.ProtoReflect.Descriptor instead.
+func (*GetPaymentAttributesResponse_ProviderAttributes) Descriptor() ([]byte, []int) {
+	return file_tzero_v1_payment_quote_proto_rawDescGZIP(), []int{3, 0}
+}
+
+func (x *GetPaymentAttributesResponse_ProviderAttributes) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *GetPaymentAttributesResponse_ProviderAttributes) GetProviderId() int32 {
+	if x != nil {
+		return x.ProviderId
+	}
+	return 0
+}
+
+func (x *GetPaymentAttributesResponse_ProviderAttributes) GetAttributes() *PaymentAttributes {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
 var File_tzero_v1_payment_quote_proto protoreflect.FileDescriptor
 
 const file_tzero_v1_payment_quote_proto_rawDesc = "" +
 	"\n" +
-	"\x1ctzero/v1/payment/quote.proto\x12\x10tzero.v1.payment\x1a\x1ctzero/v1/common/common.proto\x1a\x1dtzero/v1/common/timeout.proto\x1a$tzero/v1/common/payment_method.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\x12\n" +
+	"\x1ctzero/v1/payment/quote.proto\x12\x10tzero.v1.payment\x1a\x1ctzero/v1/common/common.proto\x1a\x1dtzero/v1/common/timeout.proto\x1a$tzero/v1/common/payment_method.proto\x1a\x1etzero/v1/payment/network.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\x12\n" +
 	"\x10GetQuotesRequest\"\xef\v\n" +
 	"\x11GetQuotesResponse\x12I\n" +
 	"\x06quotes\x18\n" +
@@ -452,9 +594,23 @@ const file_tzero_v1_payment_quote_proto_rawDesc = "" +
 	"\x03fix\x18( \x01(\v2\x18.tzero.v1.common.DecimalB7\xbaH4\xba\x01.\x12\x18fix must be non-negative\x1a\x12this.unscaled >= 0\xc8\x01\x01R\x03fix\x12B\n" +
 	"\n" +
 	"expiration\x182 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"expiration2o\n" +
+	"expiration\"\x1d\n" +
+	"\x1bGetPaymentAttributesRequest\"\xca\x02\n" +
+	"\x1cGetPaymentAttributesResponse\x12r\n" +
+	"\x13provider_attributes\x18\n" +
+	" \x03(\v2A.tzero.v1.payment.GetPaymentAttributesResponse.ProviderAttributesR\x12providerAttributes\x1a\xb5\x01\n" +
+	"\x12ProviderAttributes\x120\n" +
+	"\bcurrency\x18\n" +
+	" \x01(\tB\x14\xbaH\x11r\x0f2\n" +
+	"^[A-Z]{3}$\x98\x01\x03R\bcurrency\x12(\n" +
+	"\vprovider_id\x18\x14 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\n" +
+	"providerId\x12C\n" +
+	"\n" +
+	"attributes\x18\x1e \x01(\v2#.tzero.v1.payment.PaymentAttributesR\n" +
+	"attributes2\xf2\x01\n" +
 	"\fQuoteService\x12_\n" +
-	"\tGetQuotes\x12\".tzero.v1.payment.GetQuotesRequest\x1a#.tzero.v1.payment.GetQuotesResponse\"\t\xa2\xa7\x1d\x02\b\x1e\x90\x02\x01B\xd4\x01\n" +
+	"\tGetQuotes\x12\".tzero.v1.payment.GetQuotesRequest\x1a#.tzero.v1.payment.GetQuotesResponse\"\t\xa2\xa7\x1d\x02\b\x1e\x90\x02\x01\x12\x80\x01\n" +
+	"\x14GetPaymentAttributes\x12-.tzero.v1.payment.GetPaymentAttributesRequest\x1a..tzero.v1.payment.GetPaymentAttributesResponse\"\t\xa2\xa7\x1d\x02\b\x1e\x90\x02\x01B\xd4\x01\n" +
 	"\x14com.tzero.v1.paymentB\n" +
 	"QuoteProtoP\x01Z;github.com/t-0-network/provider-sdk/go/api/tzero/v1/payment\xa2\x02\x03TVP\xaa\x02#T0.ProviderSdk.Api.Tzero.V1.Payment\xca\x02\x10Tzero\\V1\\Payment\xe2\x02\x1cTzero\\V1\\Payment\\GPBMetadata\xea\x02\x12Tzero::V1::Paymentb\x06proto3"
 
@@ -470,39 +626,47 @@ func file_tzero_v1_payment_quote_proto_rawDescGZIP() []byte {
 	return file_tzero_v1_payment_quote_proto_rawDescData
 }
 
-var file_tzero_v1_payment_quote_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_tzero_v1_payment_quote_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_tzero_v1_payment_quote_proto_goTypes = []any{
 	(*GetQuotesRequest)(nil),                                                                 // 0: tzero.v1.payment.GetQuotesRequest
 	(*GetQuotesResponse)(nil),                                                                // 1: tzero.v1.payment.GetQuotesResponse
-	(*GetQuotesResponse_CurrencyQuote)(nil),                                                  // 2: tzero.v1.payment.GetQuotesResponse.CurrencyQuote
-	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote)(nil),                               // 3: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote
-	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote)(nil),                 // 4: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote
-	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_ProviderBalance)(nil), // 5: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance
-	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote)(nil),           // 6: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote
-	(common.PaymentMethodType)(0),                                                            // 7: tzero.v1.common.PaymentMethodType
-	(*common.Decimal)(nil),                                                                   // 8: tzero.v1.common.Decimal
-	(*timestamppb.Timestamp)(nil),                                                            // 9: google.protobuf.Timestamp
+	(*GetPaymentAttributesRequest)(nil),                                                      // 2: tzero.v1.payment.GetPaymentAttributesRequest
+	(*GetPaymentAttributesResponse)(nil),                                                     // 3: tzero.v1.payment.GetPaymentAttributesResponse
+	(*GetQuotesResponse_CurrencyQuote)(nil),                                                  // 4: tzero.v1.payment.GetQuotesResponse.CurrencyQuote
+	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote)(nil),                               // 5: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote
+	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote)(nil),                 // 6: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote
+	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_ProviderBalance)(nil), // 7: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance
+	(*GetQuotesResponse_CurrencyQuote_PaymentMethodQuote_ProviderQuote_Quote)(nil),           // 8: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote
+	(*GetPaymentAttributesResponse_ProviderAttributes)(nil),                                  // 9: tzero.v1.payment.GetPaymentAttributesResponse.ProviderAttributes
+	(common.PaymentMethodType)(0),                                                            // 10: tzero.v1.common.PaymentMethodType
+	(*common.Decimal)(nil),                                                                   // 11: tzero.v1.common.Decimal
+	(*timestamppb.Timestamp)(nil),                                                            // 12: google.protobuf.Timestamp
+	(*PaymentAttributes)(nil),                                                                // 13: tzero.v1.payment.PaymentAttributes
 }
 var file_tzero_v1_payment_quote_proto_depIdxs = []int32{
-	2,  // 0: tzero.v1.payment.GetQuotesResponse.quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote
-	3,  // 1: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.payment_method_quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote
-	7,  // 2: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.payment_method:type_name -> tzero.v1.common.PaymentMethodType
-	4,  // 3: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.provider_quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote
-	5,  // 4: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.balance:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance
-	6,  // 5: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote
-	8,  // 6: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance.credit_limit:type_name -> tzero.v1.common.Decimal
-	8,  // 7: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance.available:type_name -> tzero.v1.common.Decimal
-	8,  // 8: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.max_amount:type_name -> tzero.v1.common.Decimal
-	8,  // 9: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.rate:type_name -> tzero.v1.common.Decimal
-	8,  // 10: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.fix:type_name -> tzero.v1.common.Decimal
-	9,  // 11: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.expiration:type_name -> google.protobuf.Timestamp
-	0,  // 12: tzero.v1.payment.QuoteService.GetQuotes:input_type -> tzero.v1.payment.GetQuotesRequest
-	1,  // 13: tzero.v1.payment.QuoteService.GetQuotes:output_type -> tzero.v1.payment.GetQuotesResponse
-	13, // [13:14] is the sub-list for method output_type
-	12, // [12:13] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	4,  // 0: tzero.v1.payment.GetQuotesResponse.quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote
+	9,  // 1: tzero.v1.payment.GetPaymentAttributesResponse.provider_attributes:type_name -> tzero.v1.payment.GetPaymentAttributesResponse.ProviderAttributes
+	5,  // 2: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.payment_method_quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote
+	10, // 3: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.payment_method:type_name -> tzero.v1.common.PaymentMethodType
+	6,  // 4: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.provider_quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote
+	7,  // 5: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.balance:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance
+	8,  // 6: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.quotes:type_name -> tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote
+	11, // 7: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance.credit_limit:type_name -> tzero.v1.common.Decimal
+	11, // 8: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.ProviderBalance.available:type_name -> tzero.v1.common.Decimal
+	11, // 9: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.max_amount:type_name -> tzero.v1.common.Decimal
+	11, // 10: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.rate:type_name -> tzero.v1.common.Decimal
+	11, // 11: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.fix:type_name -> tzero.v1.common.Decimal
+	12, // 12: tzero.v1.payment.GetQuotesResponse.CurrencyQuote.PaymentMethodQuote.ProviderQuote.Quote.expiration:type_name -> google.protobuf.Timestamp
+	13, // 13: tzero.v1.payment.GetPaymentAttributesResponse.ProviderAttributes.attributes:type_name -> tzero.v1.payment.PaymentAttributes
+	0,  // 14: tzero.v1.payment.QuoteService.GetQuotes:input_type -> tzero.v1.payment.GetQuotesRequest
+	2,  // 15: tzero.v1.payment.QuoteService.GetPaymentAttributes:input_type -> tzero.v1.payment.GetPaymentAttributesRequest
+	1,  // 16: tzero.v1.payment.QuoteService.GetQuotes:output_type -> tzero.v1.payment.GetQuotesResponse
+	3,  // 17: tzero.v1.payment.QuoteService.GetPaymentAttributes:output_type -> tzero.v1.payment.GetPaymentAttributesResponse
+	16, // [16:18] is the sub-list for method output_type
+	14, // [14:16] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_tzero_v1_payment_quote_proto_init() }
@@ -510,13 +674,14 @@ func file_tzero_v1_payment_quote_proto_init() {
 	if File_tzero_v1_payment_quote_proto != nil {
 		return
 	}
+	file_tzero_v1_payment_network_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tzero_v1_payment_quote_proto_rawDesc), len(file_tzero_v1_payment_quote_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

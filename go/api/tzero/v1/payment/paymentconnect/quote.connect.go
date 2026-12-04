@@ -35,6 +35,9 @@ const (
 const (
 	// QuoteServiceGetQuotesProcedure is the fully-qualified name of the QuoteService's GetQuotes RPC.
 	QuoteServiceGetQuotesProcedure = "/tzero.v1.payment.QuoteService/GetQuotes"
+	// QuoteServiceGetPaymentAttributesProcedure is the fully-qualified name of the QuoteService's
+	// GetPaymentAttributes RPC.
+	QuoteServiceGetPaymentAttributesProcedure = "/tzero.v1.payment.QuoteService/GetPaymentAttributes"
 )
 
 // QuoteServiceClient is a client for the tzero.v1.payment.QuoteService service.
@@ -45,6 +48,9 @@ type QuoteServiceClient interface {
 	// caller, else each payout provider's own default. Indicative — request the quote for an amount via
 	// GetQuote to act on one.
 	GetQuotes(context.Context, *connect.Request[payment.GetQuotesRequest]) (*connect.Response[payment.GetQuotesResponse], error)
+	// * Lists the provider's own default payment attribute values for each payout provider and pay-out currency
+	// available to the caller.
+	GetPaymentAttributes(context.Context, *connect.Request[payment.GetPaymentAttributesRequest]) (*connect.Response[payment.GetPaymentAttributesResponse], error)
 }
 
 // NewQuoteServiceClient constructs a client for the tzero.v1.payment.QuoteService service. By
@@ -65,17 +71,30 @@ func NewQuoteServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getPaymentAttributes: connect.NewClient[payment.GetPaymentAttributesRequest, payment.GetPaymentAttributesResponse](
+			httpClient,
+			baseURL+QuoteServiceGetPaymentAttributesProcedure,
+			connect.WithSchema(quoteServiceMethods.ByName("GetPaymentAttributes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // quoteServiceClient implements QuoteServiceClient.
 type quoteServiceClient struct {
-	getQuotes *connect.Client[payment.GetQuotesRequest, payment.GetQuotesResponse]
+	getQuotes            *connect.Client[payment.GetQuotesRequest, payment.GetQuotesResponse]
+	getPaymentAttributes *connect.Client[payment.GetPaymentAttributesRequest, payment.GetPaymentAttributesResponse]
 }
 
 // GetQuotes calls tzero.v1.payment.QuoteService.GetQuotes.
 func (c *quoteServiceClient) GetQuotes(ctx context.Context, req *connect.Request[payment.GetQuotesRequest]) (*connect.Response[payment.GetQuotesResponse], error) {
 	return c.getQuotes.CallUnary(ctx, req)
+}
+
+// GetPaymentAttributes calls tzero.v1.payment.QuoteService.GetPaymentAttributes.
+func (c *quoteServiceClient) GetPaymentAttributes(ctx context.Context, req *connect.Request[payment.GetPaymentAttributesRequest]) (*connect.Response[payment.GetPaymentAttributesResponse], error) {
+	return c.getPaymentAttributes.CallUnary(ctx, req)
 }
 
 // QuoteServiceHandler is an implementation of the tzero.v1.payment.QuoteService service.
@@ -86,6 +105,9 @@ type QuoteServiceHandler interface {
 	// caller, else each payout provider's own default. Indicative — request the quote for an amount via
 	// GetQuote to act on one.
 	GetQuotes(context.Context, *connect.Request[payment.GetQuotesRequest]) (*connect.Response[payment.GetQuotesResponse], error)
+	// * Lists the provider's own default payment attribute values for each payout provider and pay-out currency
+	// available to the caller.
+	GetPaymentAttributes(context.Context, *connect.Request[payment.GetPaymentAttributesRequest]) (*connect.Response[payment.GetPaymentAttributesResponse], error)
 }
 
 // NewQuoteServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -102,10 +124,19 @@ func NewQuoteServiceHandler(svc QuoteServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	quoteServiceGetPaymentAttributesHandler := connect.NewUnaryHandler(
+		QuoteServiceGetPaymentAttributesProcedure,
+		svc.GetPaymentAttributes,
+		connect.WithSchema(quoteServiceMethods.ByName("GetPaymentAttributes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/tzero.v1.payment.QuoteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case QuoteServiceGetQuotesProcedure:
 			quoteServiceGetQuotesHandler.ServeHTTP(w, r)
+		case QuoteServiceGetPaymentAttributesProcedure:
+			quoteServiceGetPaymentAttributesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -117,4 +148,8 @@ type UnimplementedQuoteServiceHandler struct{}
 
 func (UnimplementedQuoteServiceHandler) GetQuotes(context.Context, *connect.Request[payment.GetQuotesRequest]) (*connect.Response[payment.GetQuotesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tzero.v1.payment.QuoteService.GetQuotes is not implemented"))
+}
+
+func (UnimplementedQuoteServiceHandler) GetPaymentAttributes(context.Context, *connect.Request[payment.GetPaymentAttributesRequest]) (*connect.Response[payment.GetPaymentAttributesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tzero.v1.payment.QuoteService.GetPaymentAttributes is not implemented"))
 }

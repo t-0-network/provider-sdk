@@ -129,7 +129,7 @@ message UpdateQuoteRequest {
        * Fixed charge in USD retained by the Collection Provider per transfer.
        * Covers flat operational costs that do not scale with amount
        * (wire fees, rail fees, compliance checks).
-       * Subtracted from the settlement amount: settlement = (amount / rate) - fix.
+       * Subtracted from the settlement amount: settlement = (amount / rate, rounded down to the cent) - fix.
        * Defaults to 0 when absent — no fixed charge applied.
        */
       optional tzero.v1.common.Decimal fix = 60 [(buf.validate.field).cel = {
@@ -229,7 +229,7 @@ message GetQuoteResponse {
 
       /**
        * Indicative fixed charge in USD retained by the Collection Provider per transfer.
-       * Settlement is calculated as (amount / indicative_rate) - indicative_fix.
+       * Settlement is calculated as (amount / indicative_rate, rounded down to the cent) - indicative_fix.
        * Indicative only: the actual fix is locked in at ConfirmFundsReceived time.
        */
       tzero.v1.common.Decimal indicative_fix = 40 [
@@ -367,8 +367,9 @@ message CreatePaymentIntentRequest {
   /**
    * Provider-supplied unique identifier for this payment intent.
    * Used for idempotency - subsequent requests with the same external_reference
-   * return the first response; another currency or amount fails with ALREADY_EXISTS.
-   * Should be unique per Collection Requester.
+   * return the first response; another currency or amount fails with ALREADY_EXISTS,
+   * and so does a travel_rule_data.beneficiary_provider_legal_entity_id other than the
+   * legal entity the intent was created for. Should be unique per Collection Requester.
    */
   string external_reference = 10 [(buf.validate.field).string = {
     min_len: 1
@@ -419,6 +420,11 @@ message CreatePaymentIntentRequest {
      * as the receiver of the requested payment.
      */
     repeated ivms101.Person beneficiary = 10 [(buf.validate.field).repeated.min_items = 1];
+
+    /**
+     * Legal entity of the Collection Requester. Required only when the provider has more than one.
+     */
+    optional uint32 beneficiary_provider_legal_entity_id = 30 [(buf.validate.field).uint32.gt = 0];
 
     /**
      * Optional travel rule data of the payer
@@ -560,7 +566,7 @@ message ConfirmFundsReceivedResponse {
     /**
      * The settlement amount in USD that the Collection Provider owes the
      * Collection Requester for this payment intent. Locked from the chosen
-     * quote at confirm-time as (payment_amount / rate) − fix.
+     * quote at confirm-time as (payment_amount / rate, rounded down to the cent) − fix.
      */
     tzero.v1.common.Decimal settlement_amount = 10 [
       (buf.validate.field).required = true,
@@ -585,7 +591,7 @@ message ConfirmFundsReceivedResponse {
     /**
      * Flat USD charge retained by the Collection Provider per transfer,
      * already subtracted from settlement_amount.
-     * Settlement is computed as (payment_amount / rate) − fix.
+     * Settlement is computed as (payment_amount / rate, rounded down to the cent) − fix.
      */
     tzero.v1.common.Decimal fix = 30 [
       (buf.validate.field).required = true,
@@ -609,7 +615,7 @@ message ConfirmFundsReceivedResponse {
       REJECT_REASON_PROVIDER_NOT_ALLOWED = 30;
       /**
        * The pay-in amount would yield a zero or negative settlement to the Collection Requester
-       * (pay_in / rate − fix) at every active quote.
+       * ((pay_in / rate, rounded down to the cent) − fix) at every active quote.
        */
       REJECT_REASON_AMOUNT_TOO_SMALL = 40;
       /**
