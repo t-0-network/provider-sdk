@@ -154,7 +154,7 @@ type PaymentIntentUpdateRequest_FundsReceived struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
 	// The settlement amount credited to the Collection Requester's balance.
-	// This is calculated as: (payment_amount / rate) - fix
+	// This is calculated as: (payment_amount / rate, rounded down to the cent) - fix
 	//
 	// Note: Fees are NOT deducted from this amount. Fees are tracked
 	// separately and settled in periodic fee settlements.
@@ -178,7 +178,7 @@ type PaymentIntentUpdateRequest_FundsReceived struct {
 	// *
 	// Flat USD surcharge retained by the Collection Provider per transfer.
 	// Already subtracted from settlement_amount.
-	// Settlement is computed as (payment_amount / rate) - fix.
+	// Settlement is computed as (payment_amount / rate, rounded down to the cent) - fix.
 	Fix *common.Decimal `protobuf:"bytes,70,opt,name=fix,proto3" json:"fix,omitempty"`
 	// *
 	// The Collection Provider that collected the funds — the counterparty whose balance moved

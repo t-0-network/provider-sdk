@@ -88,7 +88,7 @@ const (
 	ConfirmFundsReceivedResponse_Reject_REJECT_REASON_PROVIDER_NOT_ALLOWED       ConfirmFundsReceivedResponse_Reject_Reason = 30
 	// *
 	// The pay-in amount would yield a zero or negative settlement to the Collection Requester
-	// (pay_in / rate − fix) at every active quote.
+	// ((pay_in / rate, rounded down to the cent) − fix) at every active quote.
 	ConfirmFundsReceivedResponse_Reject_REJECT_REASON_AMOUNT_TOO_SMALL ConfirmFundsReceivedResponse_Reject_Reason = 40
 	// *
 	// The requested payment method was not offered on this intent — either the
@@ -552,8 +552,9 @@ type CreatePaymentIntentRequest struct {
 	// *
 	// Provider-supplied unique identifier for this payment intent.
 	// Used for idempotency - subsequent requests with the same external_reference
-	// return the first response; another currency or amount fails with ALREADY_EXISTS.
-	// Should be unique per Collection Requester.
+	// return the first response; another currency or amount fails with ALREADY_EXISTS,
+	// and so does a travel_rule_data.beneficiary_provider_legal_entity_id other than the
+	// legal entity the intent was created for. Should be unique per Collection Requester.
 	ExternalReference string `protobuf:"bytes,10,opt,name=external_reference,json=externalReference,proto3" json:"external_reference,omitempty"`
 	// *
 	// Pay-in currency code in ISO 4217 format.
@@ -1004,7 +1005,7 @@ type UpdateQuoteRequest_Quote_Band struct {
 	// Fixed charge in USD retained by the Collection Provider per transfer.
 	// Covers flat operational costs that do not scale with amount
 	// (wire fees, rail fees, compliance checks).
-	// Subtracted from the settlement amount: settlement = (amount / rate) - fix.
+	// Subtracted from the settlement amount: settlement = (amount / rate, rounded down to the cent) - fix.
 	// Defaults to 0 when absent — no fixed charge applied.
 	Fix           *common.Decimal `protobuf:"bytes,60,opt,name=fix,proto3,oneof" json:"fix,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1183,7 +1184,7 @@ type GetQuoteResponse_Success_IndicativeQuote struct {
 	IndicativeRate *common.Decimal `protobuf:"bytes,30,opt,name=indicative_rate,json=indicativeRate,proto3" json:"indicative_rate,omitempty"`
 	// *
 	// Indicative fixed charge in USD retained by the Collection Provider per transfer.
-	// Settlement is calculated as (amount / indicative_rate) - indicative_fix.
+	// Settlement is calculated as (amount / indicative_rate, rounded down to the cent) - indicative_fix.
 	// Indicative only: the actual fix is locked in at ConfirmFundsReceived time.
 	IndicativeFix *common.Decimal `protobuf:"bytes,40,opt,name=indicative_fix,json=indicativeFix,proto3" json:"indicative_fix,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1497,6 +1498,9 @@ type CreatePaymentIntentRequest_TravelRuleData struct {
 	// as the receiver of the requested payment.
 	Beneficiary []*ivms.Person `protobuf:"bytes,10,rep,name=beneficiary,proto3" json:"beneficiary,omitempty"`
 	// *
+	// Legal entity of the Collection Requester. Required only when the provider has more than one.
+	BeneficiaryProviderLegalEntityId *uint32 `protobuf:"varint,30,opt,name=beneficiary_provider_legal_entity_id,json=beneficiaryProviderLegalEntityId,proto3,oneof" json:"beneficiary_provider_legal_entity_id,omitempty"`
+	// *
 	// Optional travel rule data of the payer
 	Payer         *ivms.Person `protobuf:"bytes,40,opt,name=payer,proto3,oneof" json:"payer,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1538,6 +1542,13 @@ func (x *CreatePaymentIntentRequest_TravelRuleData) GetBeneficiary() []*ivms.Per
 		return x.Beneficiary
 	}
 	return nil
+}
+
+func (x *CreatePaymentIntentRequest_TravelRuleData) GetBeneficiaryProviderLegalEntityId() uint32 {
+	if x != nil && x.BeneficiaryProviderLegalEntityId != nil {
+		return *x.BeneficiaryProviderLegalEntityId
+	}
+	return 0
 }
 
 func (x *CreatePaymentIntentRequest_TravelRuleData) GetPayer() *ivms.Person {
@@ -1680,7 +1691,7 @@ type ConfirmFundsReceivedResponse_Accept struct {
 	// *
 	// The settlement amount in USD that the Collection Provider owes the
 	// Collection Requester for this payment intent. Locked from the chosen
-	// quote at confirm-time as (payment_amount / rate) − fix.
+	// quote at confirm-time as (payment_amount / rate, rounded down to the cent) − fix.
 	SettlementAmount *common.Decimal `protobuf:"bytes,10,opt,name=settlement_amount,json=settlementAmount,proto3" json:"settlement_amount,omitempty"`
 	// *
 	// USD/<pay-in currency> exchange rate locked in for this settlement.
@@ -1689,7 +1700,7 @@ type ConfirmFundsReceivedResponse_Accept struct {
 	// *
 	// Flat USD charge retained by the Collection Provider per transfer,
 	// already subtracted from settlement_amount.
-	// Settlement is computed as (payment_amount / rate) − fix.
+	// Settlement is computed as (payment_amount / rate, rounded down to the cent) − fix.
 	Fix           *common.Decimal `protobuf:"bytes,30,opt,name=fix,proto3" json:"fix,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1878,7 +1889,7 @@ const file_tzero_v1_payment_intent_network_proto_rawDesc = "" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\rpaymentMethod\x12\x1f\n" +
 	"\vprovider_id\x18\x14 \x01(\rR\n" +
 	"providerId\x12P\n" +
-	"\x0fpayment_details\x18\x1e \x01(\v2\x1f.tzero.v1.common.PaymentDetailsB\x06\xbaH\x03\xc8\x01\x01R\x0epaymentDetailsJ\x04\b(\x10)J\x04\b2\x103R\x0findicative_rateR\x0eindicative_fix\"\xb0\x04\n" +
+	"\x0fpayment_details\x18\x1e \x01(\v2\x1f.tzero.v1.common.PaymentDetailsB\x06\xbaH\x03\xc8\x01\x01R\x0epaymentDetailsJ\x04\b(\x10)J\x04\b2\x103R\x0findicative_rateR\x0eindicative_fix\"\xb7\x05\n" +
 	"\x1aCreatePaymentIntentRequest\x129\n" +
 	"\x12external_reference\x18\n" +
 	" \x01(\tB\n" +
@@ -1887,11 +1898,13 @@ const file_tzero_v1_payment_intent_network_proto_rawDesc = "" +
 	"^[A-Z]{3}$\x98\x01\x03R\bcurrency\x12p\n" +
 	"\x06amount\x18\x1e \x01(\v2\x18.tzero.v1.common.DecimalB>\xbaH;\xba\x015\x12 amount must be greater than zero\x1a\x11this.unscaled > 0\xc8\x01\x01R\x06amount\x12t\n" +
 	"\x10travel_rule_data\x18( \x01(\v2B.tzero.v1.payment_intent.CreatePaymentIntentRequest.TravelRuleDataB\x06\xbaH\x03\xc8\x01\x01R\x0etravelRuleData\x127\n" +
-	"\x13pay_in_provider_ids\x182 \x03(\rB\b\xbaH\x05\x92\x01\x02\x10dR\x10payInProviderIds\x1a\x83\x01\n" +
+	"\x13pay_in_provider_ids\x182 \x03(\rB\b\xbaH\x05\x92\x01\x02\x10dR\x10payInProviderIds\x1a\x8a\x02\n" +
 	"\x0eTravelRuleData\x12;\n" +
 	"\vbeneficiary\x18\n" +
-	" \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12*\n" +
-	"\x05payer\x18( \x01(\v2\x0f.ivms101.PersonH\x00R\x05payer\x88\x01\x01B\b\n" +
+	" \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12\\\n" +
+	"$beneficiary_provider_legal_entity_id\x18\x1e \x01(\rB\a\xbaH\x04*\x02 \x00H\x00R beneficiaryProviderLegalEntityId\x88\x01\x01\x12*\n" +
+	"\x05payer\x18( \x01(\v2\x0f.ivms101.PersonH\x01R\x05payer\x88\x01\x01B'\n" +
+	"%_beneficiary_provider_legal_entity_idB\b\n" +
 	"\x06_payer\"\xff\x04\n" +
 	"\x1bCreatePaymentIntentResponse\x12X\n" +
 	"\asuccess\x18\n" +
