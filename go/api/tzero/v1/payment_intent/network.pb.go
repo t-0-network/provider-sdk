@@ -550,11 +550,8 @@ func (x *PaymentIntentPayInDetails) GetPaymentDetails() *common.PaymentDetails {
 type CreatePaymentIntentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
-	// Provider-supplied unique identifier for this payment intent.
-	// Used for idempotency - subsequent requests with the same external_reference
-	// return the first response; another currency or amount fails with ALREADY_EXISTS,
-	// and so does a travel_rule_data.beneficiary_provider_legal_entity_id other than the
-	// legal entity the intent was created for. Should be unique per Collection Requester.
+	// Provider-supplied unique identifier for this payment intent, unique per Collection Requester.
+	// A repeat with the same external_reference returns the first response.
 	ExternalReference string `protobuf:"bytes,10,opt,name=external_reference,json=externalReference,proto3" json:"external_reference,omitempty"`
 	// *
 	// Pay-in currency code in ISO 4217 format.
@@ -574,8 +571,12 @@ type CreatePaymentIntentRequest struct {
 	// When specified, only quotes from these providers will be used.
 	// When empty, all available providers are considered.
 	PayInProviderIds []uint32 `protobuf:"varint,50,rep,packed,name=pay_in_provider_ids,json=payInProviderIds,proto3" json:"pay_in_provider_ids,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// *
+	// Legal entity of the Collection Requester (the beneficiary provider).
+	// Required only when the provider has more than one.
+	LegalEntityId *uint32 `protobuf:"varint,60,opt,name=legal_entity_id,json=legalEntityId,proto3,oneof" json:"legal_entity_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreatePaymentIntentRequest) Reset() {
@@ -641,6 +642,13 @@ func (x *CreatePaymentIntentRequest) GetPayInProviderIds() []uint32 {
 		return x.PayInProviderIds
 	}
 	return nil
+}
+
+func (x *CreatePaymentIntentRequest) GetLegalEntityId() uint32 {
+	if x != nil && x.LegalEntityId != nil {
+		return *x.LegalEntityId
+	}
+	return 0
 }
 
 type CreatePaymentIntentResponse struct {
@@ -751,12 +759,11 @@ type ConfirmFundsReceivedRequest struct {
 	// Forwarded to the Collection Requester for end-to-end tracking and dispute resolution.
 	TransactionReference string `protobuf:"bytes,40,opt,name=transaction_reference,json=transactionReference,proto3" json:"transaction_reference,omitempty"`
 	// *
-	// Legal entity ID of the Collection Provider that received the funds.
-	// Required when the provider has multiple registered legal entities.
-	// If the provider has a single entity, this field may be omitted.
-	OriginatorProviderLegalEntityId *uint32 `protobuf:"varint,50,opt,name=originator_provider_legal_entity_id,json=originatorProviderLegalEntityId,proto3,oneof" json:"originator_provider_legal_entity_id,omitempty"`
-	unknownFields                   protoimpl.UnknownFields
-	sizeCache                       protoimpl.SizeCache
+	// Legal entity of the Collection Provider (the originator provider).
+	// Required only when the provider has more than one.
+	LegalEntityId *uint32 `protobuf:"varint,50,opt,name=legal_entity_id,json=legalEntityId,proto3,oneof" json:"legal_entity_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConfirmFundsReceivedRequest) Reset() {
@@ -817,9 +824,9 @@ func (x *ConfirmFundsReceivedRequest) GetTransactionReference() string {
 	return ""
 }
 
-func (x *ConfirmFundsReceivedRequest) GetOriginatorProviderLegalEntityId() uint32 {
-	if x != nil && x.OriginatorProviderLegalEntityId != nil {
-		return *x.OriginatorProviderLegalEntityId
+func (x *ConfirmFundsReceivedRequest) GetLegalEntityId() uint32 {
+	if x != nil && x.LegalEntityId != nil {
+		return *x.LegalEntityId
 	}
 	return 0
 }
@@ -1498,9 +1505,6 @@ type CreatePaymentIntentRequest_TravelRuleData struct {
 	// as the receiver of the requested payment.
 	Beneficiary []*ivms.Person `protobuf:"bytes,10,rep,name=beneficiary,proto3" json:"beneficiary,omitempty"`
 	// *
-	// Legal entity of the Collection Requester. Required only when the provider has more than one.
-	BeneficiaryProviderLegalEntityId *uint32 `protobuf:"varint,30,opt,name=beneficiary_provider_legal_entity_id,json=beneficiaryProviderLegalEntityId,proto3,oneof" json:"beneficiary_provider_legal_entity_id,omitempty"`
-	// *
 	// Optional travel rule data of the payer
 	Payer         *ivms.Person `protobuf:"bytes,40,opt,name=payer,proto3,oneof" json:"payer,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1542,13 +1546,6 @@ func (x *CreatePaymentIntentRequest_TravelRuleData) GetBeneficiary() []*ivms.Per
 		return x.Beneficiary
 	}
 	return nil
-}
-
-func (x *CreatePaymentIntentRequest_TravelRuleData) GetBeneficiaryProviderLegalEntityId() uint32 {
-	if x != nil && x.BeneficiaryProviderLegalEntityId != nil {
-		return *x.BeneficiaryProviderLegalEntityId
-	}
-	return 0
 }
 
 func (x *CreatePaymentIntentRequest_TravelRuleData) GetPayer() *ivms.Person {
@@ -1889,7 +1886,7 @@ const file_tzero_v1_payment_intent_network_proto_rawDesc = "" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\rpaymentMethod\x12\x1f\n" +
 	"\vprovider_id\x18\x14 \x01(\rR\n" +
 	"providerId\x12P\n" +
-	"\x0fpayment_details\x18\x1e \x01(\v2\x1f.tzero.v1.common.PaymentDetailsB\x06\xbaH\x03\xc8\x01\x01R\x0epaymentDetailsJ\x04\b(\x10)J\x04\b2\x103R\x0findicative_rateR\x0eindicative_fix\"\xb7\x05\n" +
+	"\x0fpayment_details\x18\x1e \x01(\v2\x1f.tzero.v1.common.PaymentDetailsB\x06\xbaH\x03\xc8\x01\x01R\x0epaymentDetailsJ\x04\b(\x10)J\x04\b2\x103R\x0findicative_rateR\x0eindicative_fix\"\xa6\x05\n" +
 	"\x1aCreatePaymentIntentRequest\x129\n" +
 	"\x12external_reference\x18\n" +
 	" \x01(\tB\n" +
@@ -1898,14 +1895,14 @@ const file_tzero_v1_payment_intent_network_proto_rawDesc = "" +
 	"^[A-Z]{3}$\x98\x01\x03R\bcurrency\x12p\n" +
 	"\x06amount\x18\x1e \x01(\v2\x18.tzero.v1.common.DecimalB>\xbaH;\xba\x015\x12 amount must be greater than zero\x1a\x11this.unscaled > 0\xc8\x01\x01R\x06amount\x12t\n" +
 	"\x10travel_rule_data\x18( \x01(\v2B.tzero.v1.payment_intent.CreatePaymentIntentRequest.TravelRuleDataB\x06\xbaH\x03\xc8\x01\x01R\x0etravelRuleData\x127\n" +
-	"\x13pay_in_provider_ids\x182 \x03(\rB\b\xbaH\x05\x92\x01\x02\x10dR\x10payInProviderIds\x1a\x8a\x02\n" +
+	"\x13pay_in_provider_ids\x182 \x03(\rB\b\xbaH\x05\x92\x01\x02\x10dR\x10payInProviderIds\x124\n" +
+	"\x0flegal_entity_id\x18< \x01(\rB\a\xbaH\x04*\x02 \x00H\x00R\rlegalEntityId\x88\x01\x01\x1a\xaf\x01\n" +
 	"\x0eTravelRuleData\x12;\n" +
 	"\vbeneficiary\x18\n" +
-	" \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12\\\n" +
-	"$beneficiary_provider_legal_entity_id\x18\x1e \x01(\rB\a\xbaH\x04*\x02 \x00H\x00R beneficiaryProviderLegalEntityId\x88\x01\x01\x12*\n" +
-	"\x05payer\x18( \x01(\v2\x0f.ivms101.PersonH\x01R\x05payer\x88\x01\x01B'\n" +
-	"%_beneficiary_provider_legal_entity_idB\b\n" +
-	"\x06_payer\"\xff\x04\n" +
+	" \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12*\n" +
+	"\x05payer\x18( \x01(\v2\x0f.ivms101.PersonH\x00R\x05payer\x88\x01\x01B\b\n" +
+	"\x06_payerJ\x04\b\x1e\x10\x1fR$beneficiary_provider_legal_entity_idB\x12\n" +
+	"\x10_legal_entity_id\"\xff\x04\n" +
 	"\x1bCreatePaymentIntentResponse\x12X\n" +
 	"\asuccess\x18\n" +
 	" \x01(\v2<.tzero.v1.payment_intent.CreatePaymentIntentResponse.SuccessH\x00R\asuccess\x12X\n" +
@@ -1923,7 +1920,7 @@ const file_tzero_v1_payment_intent_network_proto_rawDesc = "" +
 	"\x1eFAILURE_REASON_QUOTE_NOT_FOUND\x10\n" +
 	"\x12\x1b\n" +
 	"\x17FAILURE_REASON_REJECTED\x10\x14B\x0f\n" +
-	"\x06result\x12\x05\xbaH\x02\b\x01\"\xa6\x03\n" +
+	"\x06result\x12\x05\xbaH\x02\b\x01\"\xec\x02\n" +
 	"\x1bConfirmFundsReceivedRequest\x123\n" +
 	"\x11payment_intent_id\x18\n" +
 	" \x01(\x04B\a\xbaH\x042\x02 \x00R\x0fpaymentIntentId\x126\n" +
@@ -1931,9 +1928,9 @@ const file_tzero_v1_payment_intent_network_proto_rawDesc = "" +
 	"\x0epayment_method\x18\x1e \x01(\x0e2\".tzero.v1.common.PaymentMethodTypeB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\rpaymentMethod\x12?\n" +
 	"\x15transaction_reference\x18( \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x14transactionReference\x12Z\n" +
-	"#originator_provider_legal_entity_id\x182 \x01(\rB\a\xbaH\x04*\x02 \x00H\x00R\x1foriginatorProviderLegalEntityId\x88\x01\x01B&\n" +
-	"$_originator_provider_legal_entity_id\"\xdf\a\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x14transactionReference\x124\n" +
+	"\x0flegal_entity_id\x182 \x01(\rB\a\xbaH\x04*\x02 \x00H\x00R\rlegalEntityId\x88\x01\x01B\x12\n" +
+	"\x10_legal_entity_id\"\xdf\a\n" +
 	"\x1cConfirmFundsReceivedResponse\x12V\n" +
 	"\x06accept\x18\n" +
 	" \x01(\v2<.tzero.v1.payment_intent.ConfirmFundsReceivedResponse.AcceptH\x00R\x06accept\x12V\n" +
@@ -2081,6 +2078,7 @@ func file_tzero_v1_payment_intent_network_proto_init() {
 		(*GetQuoteResponse_Success_)(nil),
 		(*GetQuoteResponse_QuoteNotFound_)(nil),
 	}
+	file_tzero_v1_payment_intent_network_proto_msgTypes[7].OneofWrappers = []any{}
 	file_tzero_v1_payment_intent_network_proto_msgTypes[8].OneofWrappers = []any{
 		(*CreatePaymentIntentResponse_Success_)(nil),
 		(*CreatePaymentIntentResponse_Failure_)(nil),

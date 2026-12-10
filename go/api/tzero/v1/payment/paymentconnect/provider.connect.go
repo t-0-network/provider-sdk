@@ -60,7 +60,8 @@ type ProviderServiceClient interface {
 	// This method should be idempotent, meaning that multiple calls with the same idempotency key will have no additional effect.
 	UpdatePayment(context.Context, *connect.Request[payment.UpdatePaymentRequest]) (*connect.Response[payment.UpdatePaymentResponse], error)
 	// *
-	// Delivers updated credit limit and credit usage.
+	// Delivers both credit lines with each counterpart, one in each direction, after a change of a line's limit, credit usage or reserve.
+	// Both providers of the pair receive the same figures, so a creditor sees how much of its line the borrower has used and how much is left.
 	UpdateLimit(context.Context, *connect.Request[payment.UpdateLimitRequest]) (*connect.Response[payment.UpdateLimitResponse], error)
 	// *
 	// Carries ledger-entry updates for the provider's accounts. It can be used to
@@ -166,7 +167,8 @@ type ProviderServiceHandler interface {
 	// This method should be idempotent, meaning that multiple calls with the same idempotency key will have no additional effect.
 	UpdatePayment(context.Context, *connect.Request[payment.UpdatePaymentRequest]) (*connect.Response[payment.UpdatePaymentResponse], error)
 	// *
-	// Delivers updated credit limit and credit usage.
+	// Delivers both credit lines with each counterpart, one in each direction, after a change of a line's limit, credit usage or reserve.
+	// Both providers of the pair receive the same figures, so a creditor sees how much of its line the borrower has used and how much is left.
 	UpdateLimit(context.Context, *connect.Request[payment.UpdateLimitRequest]) (*connect.Response[payment.UpdateLimitResponse], error)
 	// *
 	// Carries ledger-entry updates for the provider's accounts. It can be used to

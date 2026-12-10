@@ -45,8 +45,9 @@ type QuoteServiceClient interface {
 	// * Lists the active pay-out quotes the caller can transact against, grouped by currency, then
 	// payment method: for each, the payout providers it holds a credit line with, the caller's
 	// balance with each, and the tiered rate bands for each, at the attribute values agreed for the
-	// caller, else each payout provider's own default. Indicative — request the quote for an amount via
-	// GetQuote to act on one.
+	// caller, else each payout provider's own default. With an amount, it prices the amount on every
+	// payment method of its currency, all from the same quote data, as GetQuote prices it on one, and a
+	// listed quote_id serves CreatePayment as one from GetQuote does; without one, the bands are indicative.
 	GetQuotes(context.Context, *connect.Request[payment.GetQuotesRequest]) (*connect.Response[payment.GetQuotesResponse], error)
 	// * Lists the provider's own default payment attribute values for each payout provider and pay-out currency
 	// available to the caller.
@@ -102,8 +103,9 @@ type QuoteServiceHandler interface {
 	// * Lists the active pay-out quotes the caller can transact against, grouped by currency, then
 	// payment method: for each, the payout providers it holds a credit line with, the caller's
 	// balance with each, and the tiered rate bands for each, at the attribute values agreed for the
-	// caller, else each payout provider's own default. Indicative — request the quote for an amount via
-	// GetQuote to act on one.
+	// caller, else each payout provider's own default. With an amount, it prices the amount on every
+	// payment method of its currency, all from the same quote data, as GetQuote prices it on one, and a
+	// listed quote_id serves CreatePayment as one from GetQuote does; without one, the bands are indicative.
 	GetQuotes(context.Context, *connect.Request[payment.GetQuotesRequest]) (*connect.Response[payment.GetQuotesResponse], error)
 	// * Lists the provider's own default payment attribute values for each payout provider and pay-out currency
 	// available to the caller.

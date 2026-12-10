@@ -74,7 +74,7 @@ type NetworkServiceClient interface {
 	FinalizePayout(context.Context, *connect.Request[payment.FinalizePayoutRequest]) (*connect.Response[payment.FinalizePayoutResponse], error)
 	// *
 	// Reports the result of a manual AML check on a payment.
-	// On approval, the response carries the updated settlement/payout amount and quotes.
+	// Pay out only after an `Approved` response, at the amounts it carries: an approval can still get `Rejected`.
 	CompleteManualAmlCheck(context.Context, *connect.Request[payment.CompleteManualAmlCheckRequest]) (*connect.Response[payment.CompleteManualAmlCheckResponse], error)
 }
 
@@ -198,7 +198,7 @@ type NetworkServiceHandler interface {
 	FinalizePayout(context.Context, *connect.Request[payment.FinalizePayoutRequest]) (*connect.Response[payment.FinalizePayoutResponse], error)
 	// *
 	// Reports the result of a manual AML check on a payment.
-	// On approval, the response carries the updated settlement/payout amount and quotes.
+	// Pay out only after an `Approved` response, at the amounts it carries: an approval can still get `Rejected`.
 	CompleteManualAmlCheck(context.Context, *connect.Request[payment.CompleteManualAmlCheckRequest]) (*connect.Response[payment.CompleteManualAmlCheckResponse], error)
 }
 

@@ -819,8 +819,12 @@ type LegalPerson struct {
 	// Constraint: The value used for the field country must be present on the
 	// ISO-3166-1 alpha-2 codes or the value XX.
 	CountryOfRegistration string `protobuf:"bytes,5,opt,name=country_of_registration,json=countryOfRegistration,proto3" json:"country_of_registration,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Definition: phone number of the legal person.
+	Phone string `protobuf:"bytes,6,opt,name=phone,proto3" json:"phone,omitempty"`
+	// Definition: email address of the legal person.
+	Email         string `protobuf:"bytes,7,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LegalPerson) Reset() {
@@ -884,6 +888,20 @@ func (x *LegalPerson) GetNationalIdentification() *NationalIdentification {
 func (x *LegalPerson) GetCountryOfRegistration() string {
 	if x != nil {
 		return x.CountryOfRegistration
+	}
+	return ""
+}
+
+func (x *LegalPerson) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *LegalPerson) GetEmail() string {
+	if x != nil {
+		return x.Email
 	}
 	return ""
 }
@@ -1124,13 +1142,16 @@ const file_ivms101_v1_ivms_ivms101_proto_rawDesc = "" +
 	"\x13national_identifier\x18\x01 \x01(\tB\x11\xbaH\x0er\f\x10\x01\x18#2\x06.*\\S.*R\x12nationalIdentifier\x12e\n" +
 	"\x18national_identifier_type\x18\x02 \x01(\x0e2#.ivms101.NationalIdentifierTypeCodeB\x06\xbaH\x03\xc8\x01\x01R\x16nationalIdentifierType\x12>\n" +
 	"\x10country_of_issue\x18\x03 \x01(\tB\x14\xbaH\x11r\x0f2\r^$|^[A-Z]{2}$R\x0ecountryOfIssue\x12I\n" +
-	"\x16registration_authority\x18\x04 \x01(\tB\x12\xbaH\x0fr\r2\v^$|^.*\\S.*$R\x15registrationAuthority\"\xf7\x02\n" +
+	"\x16registration_authority\x18\x04 \x01(\tB\x12\xbaH\x0fr\r2\v^$|^.*\\S.*$R\x15registrationAuthority\"\x92\x04\n" +
 	"\vLegalPerson\x124\n" +
 	"\x04name\x18\x01 \x01(\v2\x18.ivms101.LegalPersonNameB\x06\xbaH\x03\xc8\x01\x01R\x04name\x12K\n" +
 	"\x14geographic_addresses\x18\x02 \x03(\v2\x10.ivms101.AddressB\b\xbaH\x05\x92\x01\x02\b\x01R\x11geographicAddress\x12=\n" +
 	"\x0fcustomer_number\x18\x03 \x01(\tB\x14\xbaH\x11r\x0f\x1822\v^$|^.*\\S.*$R\x0ecustomerNumber\x12X\n" +
 	"\x17national_identification\x18\x04 \x01(\v2\x1f.ivms101.NationalIdentificationR\x16nationalIdentification\x12L\n" +
-	"\x17country_of_registration\x18\x05 \x01(\tB\x14\xbaH\x11r\x0f2\r^$|^[A-Z]{2}$R\x15countryOfRegistration\"\x93\x02\n" +
+	"\x17country_of_registration\x18\x05 \x01(\tB\x14\xbaH\x11r\x0f2\r^$|^[A-Z]{2}$R\x15countryOfRegistration\x123\n" +
+	"\x05phone\x18\x06 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x142\x14^$|^\\+?[0-9\\s\\-()]+$R\x05phone\x12d\n" +
+	"\x05email\x18\a \x01(\tBN\xbaHK\xba\x01H\n" +
+	"\vvalid_email\x12\x1bemail must be a valid email\x1a\x1cthis == '' || this.isEmail()R\x05email\"\x93\x02\n" +
 	"\x0fLegalPersonName\x12N\n" +
 	"\x10name_identifiers\x18\x01 \x03(\v2\x1a.ivms101.LegalPersonNameIdB\b\xbaH\x05\x92\x01\x02\b\x01R\x0enameIdentifier\x12T\n" +
 	"\x16local_name_identifiers\x18\x02 \x03(\v2\x1f.ivms101.LocalLegalPersonNameIdR\x13localNameIdentifier\x12Z\n" +

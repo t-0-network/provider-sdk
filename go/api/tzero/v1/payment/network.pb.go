@@ -71,12 +71,69 @@ func (QuoteType) EnumDescriptor() ([]byte, []int) {
 	return file_tzero_v1_payment_network_proto_rawDescGZIP(), []int{0}
 }
 
+// *
+// Why no quote serves a request that fails with REASON_QUOTE_NOT_FOUND.
+type QuoteNotFoundCause int32
+
+const (
+	// No cause is named: no quote is available to the Payout Requester for the currency and payment method,
+	// or no named cause holds for every such quote.
+	QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED QuoteNotFoundCause = 0
+	// An attribute value of the payment is refused by every Payout Provider with a quote available to the Payout
+	// Requester for the currency and payment method; with quote_id, by the quote's Payout Provider. The value is one
+	// in attributes or one agreed for the Payout Requester. Check attributes; when they are correct, contact t-0.
+	QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_ATTRIBUTE_VALUE_NOT_ACCEPTED QuoteNotFoundCause = 10
+	// The amount is above the maximum of every quote available to the Payout Requester for the currency and
+	// payment method. Retry with a smaller amount.
+	QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_AMOUNT_TOO_LARGE QuoteNotFoundCause = 20
+)
+
+// Enum value maps for QuoteNotFoundCause.
+var (
+	QuoteNotFoundCause_name = map[int32]string{
+		0:  "QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED",
+		10: "QUOTE_NOT_FOUND_CAUSE_ATTRIBUTE_VALUE_NOT_ACCEPTED",
+		20: "QUOTE_NOT_FOUND_CAUSE_AMOUNT_TOO_LARGE",
+	}
+	QuoteNotFoundCause_value = map[string]int32{
+		"QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED":                  0,
+		"QUOTE_NOT_FOUND_CAUSE_ATTRIBUTE_VALUE_NOT_ACCEPTED": 10,
+		"QUOTE_NOT_FOUND_CAUSE_AMOUNT_TOO_LARGE":             20,
+	}
+)
+
+func (x QuoteNotFoundCause) Enum() *QuoteNotFoundCause {
+	p := new(QuoteNotFoundCause)
+	*p = x
+	return p
+}
+
+func (x QuoteNotFoundCause) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (QuoteNotFoundCause) Descriptor() protoreflect.EnumDescriptor {
+	return file_tzero_v1_payment_network_proto_enumTypes[1].Descriptor()
+}
+
+func (QuoteNotFoundCause) Type() protoreflect.EnumType {
+	return &file_tzero_v1_payment_network_proto_enumTypes[1]
+}
+
+func (x QuoteNotFoundCause) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use QuoteNotFoundCause.Descriptor instead.
+func (QuoteNotFoundCause) EnumDescriptor() ([]byte, []int) {
+	return file_tzero_v1_payment_network_proto_rawDescGZIP(), []int{1}
+}
+
 type GetQuoteResponse_Failure_Reason int32
 
 const (
 	GetQuoteResponse_Failure_REASON_UNSPECIFIED GetQuoteResponse_Failure_Reason = 0
-	// No quote fits the currency, payment method and amount, no credit line exists, no Payout Provider
-	// is reachable through the CCP, or no Payout Provider takes the payment's attribute values.
+	// No quote serves the currency, payment method and amount. cause says why.
 	GetQuoteResponse_Failure_REASON_QUOTE_NOT_FOUND GetQuoteResponse_Failure_Reason = 10
 	// Quotes exist, but no credit line covers the amount.
 	// all_quotes shows the prefunding each quote needs.
@@ -117,11 +174,11 @@ func (x GetQuoteResponse_Failure_Reason) String() string {
 }
 
 func (GetQuoteResponse_Failure_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_tzero_v1_payment_network_proto_enumTypes[1].Descriptor()
+	return file_tzero_v1_payment_network_proto_enumTypes[2].Descriptor()
 }
 
 func (GetQuoteResponse_Failure_Reason) Type() protoreflect.EnumType {
-	return &file_tzero_v1_payment_network_proto_enumTypes[1]
+	return &file_tzero_v1_payment_network_proto_enumTypes[2]
 }
 
 func (x GetQuoteResponse_Failure_Reason) Number() protoreflect.EnumNumber {
@@ -137,22 +194,26 @@ type CreatePaymentResponse_Failure_Reason int32
 
 const (
 	CreatePaymentResponse_Failure_REASON_UNSPECIFIED CreatePaymentResponse_Failure_Reason = 0
-	// No quote fits the currency, payment method and amount, no credit line exists, or no Payout Provider
-	// takes the payment's attribute values.
+	// No quote serves the currency, payment method and amount, or the Payout Provider of quote_id does not
+	// take the payment's attribute values. cause says why.
 	CreatePaymentResponse_Failure_REASON_QUOTE_NOT_FOUND CreatePaymentResponse_Failure_Reason = 10
-	// Quotes exist, but no credit line covers the amount.
-	// GetQuote shows the prefunding each provider needs.
+	// Quotes exist, but the credit line does not cover the amount: the one with the Payout Provider, or
+	// with the CCP when ccp_id is set. GetQuote shows the prefunding each quote needs.
 	CreatePaymentResponse_Failure_REASON_CREDIT_OR_PREDEPOSIT_REQUIRED CreatePaymentResponse_Failure_Reason = 20
 	// The amount is above the pinned quote's maximum.
 	// Retry with a smaller amount, or with a new quote from GetQuote.
 	CreatePaymentResponse_Failure_REASON_AMOUNT_EXCEEDS_QUOTE_BAND CreatePaymentResponse_Failure_Reason = 30
 	// The pinned quote has expired. Retry with a new quote from GetQuote.
 	CreatePaymentResponse_Failure_REASON_QUOTE_EXPIRED CreatePaymentResponse_Failure_Reason = 40
-	// The pinned quote id is unknown. A retry with the same quote id fails again.
+	// The pinned quote id is unknown, or its Payout Provider is not reachable through the CCP.
+	// A retry with the same quote id fails again.
 	CreatePaymentResponse_Failure_REASON_QUOTE_ID_UNKNOWN CreatePaymentResponse_Failure_Reason = 50
 	// The settlement_amount is too small to pay out anything after the quote's fix.
 	// Retry with a larger settlement_amount.
 	CreatePaymentResponse_Failure_REASON_AMOUNT_TOO_SMALL CreatePaymentResponse_Failure_Reason = 60
+	// The CCP's limit at the Payout Provider does not cover the amount, and prefunding does not change
+	// that. Retry later or with a smaller amount.
+	CreatePaymentResponse_Failure_REASON_CCP_LIMIT_EXCEEDED CreatePaymentResponse_Failure_Reason = 70
 )
 
 // Enum value maps for CreatePaymentResponse_Failure_Reason.
@@ -165,6 +226,7 @@ var (
 		40: "REASON_QUOTE_EXPIRED",
 		50: "REASON_QUOTE_ID_UNKNOWN",
 		60: "REASON_AMOUNT_TOO_SMALL",
+		70: "REASON_CCP_LIMIT_EXCEEDED",
 	}
 	CreatePaymentResponse_Failure_Reason_value = map[string]int32{
 		"REASON_UNSPECIFIED":                   0,
@@ -174,6 +236,7 @@ var (
 		"REASON_QUOTE_EXPIRED":                 40,
 		"REASON_QUOTE_ID_UNKNOWN":              50,
 		"REASON_AMOUNT_TOO_SMALL":              60,
+		"REASON_CCP_LIMIT_EXCEEDED":            70,
 	}
 )
 
@@ -188,11 +251,11 @@ func (x CreatePaymentResponse_Failure_Reason) String() string {
 }
 
 func (CreatePaymentResponse_Failure_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_tzero_v1_payment_network_proto_enumTypes[2].Descriptor()
+	return file_tzero_v1_payment_network_proto_enumTypes[3].Descriptor()
 }
 
 func (CreatePaymentResponse_Failure_Reason) Type() protoreflect.EnumType {
-	return &file_tzero_v1_payment_network_proto_enumTypes[2]
+	return &file_tzero_v1_payment_network_proto_enumTypes[3]
 }
 
 func (x CreatePaymentResponse_Failure_Reason) Number() protoreflect.EnumNumber {
@@ -202,6 +265,79 @@ func (x CreatePaymentResponse_Failure_Reason) Number() protoreflect.EnumNumber {
 // Deprecated: Use CreatePaymentResponse_Failure_Reason.Descriptor instead.
 func (CreatePaymentResponse_Failure_Reason) EnumDescriptor() ([]byte, []int) {
 	return file_tzero_v1_payment_network_proto_rawDescGZIP(), []int{7, 2, 0}
+}
+
+// Additive-only. Consumers must treat unknown values as UNSPECIFIED.
+type CompleteManualAmlCheckResponse_Rejected_Reason int32
+
+const (
+	CompleteManualAmlCheckResponse_Rejected_REASON_UNSPECIFIED CompleteManualAmlCheckResponse_Rejected_Reason = 0
+	// The Payout Provider rejected the payment in its CompleteManualAmlCheck decision.
+	CompleteManualAmlCheckResponse_Rejected_REASON_AML_RISK_CHECK_FAILED CompleteManualAmlCheckResponse_Rejected_Reason = 10
+	// The Payout Provider approved, but has no live quote that fits the payment's currency, payment method
+	// and amount. Keep quotes published while payments are under review.
+	CompleteManualAmlCheckResponse_Rejected_REASON_NO_QUOTE_AFTER_AML_APPROVAL CompleteManualAmlCheckResponse_Rejected_Reason = 20
+	// At the Payout Provider's current quote the amounts are worse for the Payout Requester, and the Payout
+	// Requester rejected them.
+	CompleteManualAmlCheckResponse_Rejected_REASON_QUOTE_REJECTED_AFTER_AML_APPROVAL CompleteManualAmlCheckResponse_Rejected_Reason = 30
+	// At the Payout Provider's current quote the amounts are worse for the Payout Requester, and the Payout
+	// Requester did not confirm them: it answered with an error, did not answer in time, or could not be reached.
+	CompleteManualAmlCheckResponse_Rejected_REASON_QUOTE_NOT_CONFIRMED_AFTER_AML_APPROVAL CompleteManualAmlCheckResponse_Rejected_Reason = 40
+	// At the Payout Provider's current quote the settlement amount no longer fits the Payout Requester's
+	// credit line: with the Payout Provider, or with the CCP for a payment through a CCP.
+	CompleteManualAmlCheckResponse_Rejected_REASON_CREDIT_LIMIT_EXCEEDED_AFTER_AML_APPROVAL CompleteManualAmlCheckResponse_Rejected_Reason = 50
+	// At the Payout Provider's current quote the settlement amount no longer fits the credit line that the
+	// Payout Provider gives the CCP of a payment through a CCP.
+	CompleteManualAmlCheckResponse_Rejected_REASON_CCP_LIMIT_EXCEEDED_AFTER_AML_APPROVAL CompleteManualAmlCheckResponse_Rejected_Reason = 60
+)
+
+// Enum value maps for CompleteManualAmlCheckResponse_Rejected_Reason.
+var (
+	CompleteManualAmlCheckResponse_Rejected_Reason_name = map[int32]string{
+		0:  "REASON_UNSPECIFIED",
+		10: "REASON_AML_RISK_CHECK_FAILED",
+		20: "REASON_NO_QUOTE_AFTER_AML_APPROVAL",
+		30: "REASON_QUOTE_REJECTED_AFTER_AML_APPROVAL",
+		40: "REASON_QUOTE_NOT_CONFIRMED_AFTER_AML_APPROVAL",
+		50: "REASON_CREDIT_LIMIT_EXCEEDED_AFTER_AML_APPROVAL",
+		60: "REASON_CCP_LIMIT_EXCEEDED_AFTER_AML_APPROVAL",
+	}
+	CompleteManualAmlCheckResponse_Rejected_Reason_value = map[string]int32{
+		"REASON_UNSPECIFIED":                              0,
+		"REASON_AML_RISK_CHECK_FAILED":                    10,
+		"REASON_NO_QUOTE_AFTER_AML_APPROVAL":              20,
+		"REASON_QUOTE_REJECTED_AFTER_AML_APPROVAL":        30,
+		"REASON_QUOTE_NOT_CONFIRMED_AFTER_AML_APPROVAL":   40,
+		"REASON_CREDIT_LIMIT_EXCEEDED_AFTER_AML_APPROVAL": 50,
+		"REASON_CCP_LIMIT_EXCEEDED_AFTER_AML_APPROVAL":    60,
+	}
+)
+
+func (x CompleteManualAmlCheckResponse_Rejected_Reason) Enum() *CompleteManualAmlCheckResponse_Rejected_Reason {
+	p := new(CompleteManualAmlCheckResponse_Rejected_Reason)
+	*p = x
+	return p
+}
+
+func (x CompleteManualAmlCheckResponse_Rejected_Reason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CompleteManualAmlCheckResponse_Rejected_Reason) Descriptor() protoreflect.EnumDescriptor {
+	return file_tzero_v1_payment_network_proto_enumTypes[4].Descriptor()
+}
+
+func (CompleteManualAmlCheckResponse_Rejected_Reason) Type() protoreflect.EnumType {
+	return &file_tzero_v1_payment_network_proto_enumTypes[4]
+}
+
+func (x CompleteManualAmlCheckResponse_Rejected_Reason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CompleteManualAmlCheckResponse_Rejected_Reason.Descriptor instead.
+func (CompleteManualAmlCheckResponse_Rejected_Reason) EnumDescriptor() ([]byte, []int) {
+	return file_tzero_v1_payment_network_proto_rawDescGZIP(), []int{11, 1, 0}
 }
 
 // Base currency is always USD, so the quotes are always in USD/currency format.
@@ -514,7 +650,7 @@ type isGetQuoteResponse_Result interface {
 type GetQuoteResponse_Success_ struct {
 	// *
 	// A suitable quote was found for the provided parameters, with available credit or pre-settlement option.
-	// Without ccp_id, use the returned quote_id to call CreatePayment.
+	// Use the returned quote_id to call CreatePayment, with the same ccp_id if one was sent.
 	Success *GetQuoteResponse_Success `protobuf:"bytes,20,opt,name=success,proto3,oneof"`
 }
 
@@ -531,9 +667,7 @@ func (*GetQuoteResponse_Failure_) isGetQuoteResponse_Result() {}
 type CreatePaymentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
-	// Client id of the payment. To retry, resend the same id, also with a new amount or quote.
-	// Once accepted, the id returns that payment, or AlreadyExists if the amount, the currency,
-	// the originator_provider_legal_entity_id or an attribute value the payment's rate was adjusted for differs.
+	// Client id of the payment. To retry, resend the same id.
 	// A retry of a `failure` under a new id can pay the payment out twice.
 	PaymentClientId string                 `protobuf:"bytes,10,opt,name=payment_client_id,json=paymentClientId,proto3" json:"payment_client_id,omitempty"`
 	Amount          *PaymentAmount         `protobuf:"bytes,30,opt,name=amount,proto3" json:"amount,omitempty"`                                       // payment amount - should be either pay-out amount or settlement amount
@@ -542,10 +676,17 @@ type CreatePaymentRequest struct {
 	QuoteId         *QuoteId               `protobuf:"bytes,60,opt,name=quote_id,json=quoteId,proto3,oneof" json:"quote_id,omitempty"`                // a quote from GetQuote; without it, the best quote is picked
 	// Attribute values the payment's rate is adjusted for, also when quote_id is set. After the pay-out fails with
 	// REASON_REJECTED_BY_BENEFICIARY for a wrong value, send the corrected payment under a new payment_client_id.
-	Attributes     *PaymentAttributes                   `protobuf:"bytes,80,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	Attributes *PaymentAttributes `protobuf:"bytes,80,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	// Central Counterparty (CCP) to route the payment through: the Payout Requester then owes the CCP for
+	// it. Without ccp_id the payment is direct, also at a quote_id that a GetQuote with ccp_id returned.
+	CcpId          *uint32                              `protobuf:"varint,90,opt,name=ccp_id,json=ccpId,proto3,oneof" json:"ccp_id,omitempty"`
 	TravelRuleData *CreatePaymentRequest_TravelRuleData `protobuf:"bytes,100,opt,name=travel_rule_data,json=travelRuleData,proto3" json:"travel_rule_data,omitempty"` // travel rule data
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// *
+	// Legal entity of the Payout Requester (the originator provider).
+	// Required only when the provider has more than one.
+	LegalEntityId *uint32 `protobuf:"varint,110,opt,name=legal_entity_id,json=legalEntityId,proto3,oneof" json:"legal_entity_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreatePaymentRequest) Reset() {
@@ -620,11 +761,25 @@ func (x *CreatePaymentRequest) GetAttributes() *PaymentAttributes {
 	return nil
 }
 
+func (x *CreatePaymentRequest) GetCcpId() uint32 {
+	if x != nil && x.CcpId != nil {
+		return *x.CcpId
+	}
+	return 0
+}
+
 func (x *CreatePaymentRequest) GetTravelRuleData() *CreatePaymentRequest_TravelRuleData {
 	if x != nil {
 		return x.TravelRuleData
 	}
 	return nil
+}
+
+func (x *CreatePaymentRequest) GetLegalEntityId() uint32 {
+	if x != nil && x.LegalEntityId != nil {
+		return *x.LegalEntityId
+	}
+	return 0
 }
 
 type QuoteId struct {
@@ -1528,8 +1683,10 @@ func (x *GetQuoteResponse_Success) GetFix() *common.Decimal {
 }
 
 type GetQuoteResponse_Failure struct {
-	state         protoimpl.MessageState          `protogen:"open.v1"`
-	Reason        GetQuoteResponse_Failure_Reason `protobuf:"varint,10,opt,name=reason,proto3,enum=tzero.v1.payment.GetQuoteResponse_Failure_Reason" json:"reason,omitempty"`
+	state  protoimpl.MessageState          `protogen:"open.v1"`
+	Reason GetQuoteResponse_Failure_Reason `protobuf:"varint,10,opt,name=reason,proto3,enum=tzero.v1.payment.GetQuoteResponse_Failure_Reason" json:"reason,omitempty"`
+	// Why no quote serves the request. Set only with REASON_QUOTE_NOT_FOUND.
+	Cause         QuoteNotFoundCause `protobuf:"varint,20,opt,name=cause,proto3,enum=tzero.v1.payment.QuoteNotFoundCause" json:"cause,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1571,6 +1728,13 @@ func (x *GetQuoteResponse_Failure) GetReason() GetQuoteResponse_Failure_Reason {
 	return GetQuoteResponse_Failure_REASON_UNSPECIFIED
 }
 
+func (x *GetQuoteResponse_Failure) GetCause() QuoteNotFoundCause {
+	if x != nil {
+		return x.Cause
+	}
+	return QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED
+}
+
 // *
 // Best quote of one provider.
 // Contains settlement status and calculated amounts for the payment request.
@@ -1582,7 +1746,7 @@ type GetQuoteResponse_ProviderQuote struct {
 	PayOutAmount *common.Decimal                            `protobuf:"bytes,40,opt,name=pay_out_amount,json=payOutAmount,proto3" json:"pay_out_amount,omitempty"` // Payout amount in payout currency
 	Settlement   *GetQuoteResponse_ProviderQuote_Settlement `protobuf:"bytes,50,opt,name=settlement,proto3" json:"settlement,omitempty"`                           // Settlement details for this quote
 	// True when no pre-funding is required and ccp_limit_exceeded is false. A payment can then be
-	// initiated with this quote immediately, except with ccp_id: CreatePayment takes no CCP.
+	// initiated with this quote immediately.
 	Executable bool `protobuf:"varint,60,opt,name=executable,proto3" json:"executable,omitempty"`
 	// * Fixed charge in USD per transfer for this provider's quote.
 	Fix *common.Decimal `protobuf:"bytes,70,opt,name=fix,proto3" json:"fix,omitempty"`
@@ -1761,12 +1925,8 @@ type CreatePaymentRequest_TravelRuleData struct {
 	// by the originator as the receiver of the requested payment.
 	Beneficiary []*ivms.Person `protobuf:"bytes,20,rep,name=beneficiary,proto3" json:"beneficiary,omitempty"`
 	// *
-	// Legal entity of the Payout Requester. Required only when the provider has more than one.
-	OriginatorProviderLegalEntityId *uint32 `protobuf:"varint,30,opt,name=originator_provider_legal_entity_id,json=originatorProviderLegalEntityId,proto3,oneof" json:"originator_provider_legal_entity_id,omitempty"`
-	// *
-	// Why the payment is made and how the beneficiary is related to the originator. Passed to the payout
-	// provider unchanged.
-	PaymentPurpose *PaymentPurpose `protobuf:"bytes,40,opt,name=payment_purpose,json=paymentPurpose,proto3,oneof" json:"payment_purpose,omitempty"`
+	// Why the payment is made, and the facts that support it. Passed to the payout provider unchanged.
+	PaymentPurpose *common.PaymentPurpose `protobuf:"bytes,40,opt,name=payment_purpose,json=paymentPurpose,proto3,oneof" json:"payment_purpose,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1815,14 +1975,7 @@ func (x *CreatePaymentRequest_TravelRuleData) GetBeneficiary() []*ivms.Person {
 	return nil
 }
 
-func (x *CreatePaymentRequest_TravelRuleData) GetOriginatorProviderLegalEntityId() uint32 {
-	if x != nil && x.OriginatorProviderLegalEntityId != nil {
-		return *x.OriginatorProviderLegalEntityId
-	}
-	return 0
-}
-
-func (x *CreatePaymentRequest_TravelRuleData) GetPaymentPurpose() *PaymentPurpose {
+func (x *CreatePaymentRequest_TravelRuleData) GetPaymentPurpose() *common.PaymentPurpose {
 	if x != nil {
 		return x.PaymentPurpose
 	}
@@ -1961,8 +2114,10 @@ func (x *CreatePaymentResponse_SettlementRequired) GetPayoutProviderId() uint32 
 }
 
 type CreatePaymentResponse_Failure struct {
-	state         protoimpl.MessageState               `protogen:"open.v1"`
-	Reason        CreatePaymentResponse_Failure_Reason `protobuf:"varint,10,opt,name=reason,proto3,enum=tzero.v1.payment.CreatePaymentResponse_Failure_Reason" json:"reason,omitempty"`
+	state  protoimpl.MessageState               `protogen:"open.v1"`
+	Reason CreatePaymentResponse_Failure_Reason `protobuf:"varint,10,opt,name=reason,proto3,enum=tzero.v1.payment.CreatePaymentResponse_Failure_Reason" json:"reason,omitempty"`
+	// Why no quote serves the payment. Set only with REASON_QUOTE_NOT_FOUND.
+	Cause         QuoteNotFoundCause `protobuf:"varint,20,opt,name=cause,proto3,enum=tzero.v1.payment.QuoteNotFoundCause" json:"cause,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2002,6 +2157,13 @@ func (x *CreatePaymentResponse_Failure) GetReason() CreatePaymentResponse_Failur
 		return x.Reason
 	}
 	return CreatePaymentResponse_Failure_REASON_UNSPECIFIED
+}
+
+func (x *CreatePaymentResponse_Failure) GetCause() QuoteNotFoundCause {
+	if x != nil {
+		return x.Cause
+	}
+	return QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED
 }
 
 type CompleteManualAmlCheckRequest_Approved struct {
@@ -2088,8 +2250,8 @@ type CompleteManualAmlCheckResponse_Approved struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Pay-out amount in the pay-out currency after the approval: the amount to pay out to the recipient.
 	PayOutAmount *common.Decimal `protobuf:"bytes,10,opt,name=pay_out_amount,json=payOutAmount,proto3" json:"pay_out_amount,omitempty"`
-	// Settlement amount of the payment in USD after the approval: the amount that the Payout Requester owes
-	// the Payout Provider for this pay-out.
+	// Settlement amount of the payment in USD after the approval: the amount that the Payout Provider is
+	// owed for this pay-out.
 	SettlementAmount *common.Decimal `protobuf:"bytes,20,opt,name=settlement_amount,json=settlementAmount,proto3" json:"settlement_amount,omitempty"`
 	// Unique identifier of the updated pay-out quote.
 	PayOutQuoteId int64 `protobuf:"varint,30,opt,name=pay_out_quote_id,json=payOutQuoteId,proto3" json:"pay_out_quote_id,omitempty"`
@@ -2166,10 +2328,10 @@ func (x *CompleteManualAmlCheckResponse_Approved) GetPayoutRate() *PayoutRate {
 	return nil
 }
 
-// Rejected means that the updated quotes were rejected by the Payout Requester, and the Payout Provider should not proceed
-// with the payout.
+// Rejected means that the payment failed, and the Payout Provider must not pay out. `reason` tells why.
 type CompleteManualAmlCheckResponse_Rejected struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state         protoimpl.MessageState                         `protogen:"open.v1"`
+	Reason        CompleteManualAmlCheckResponse_Rejected_Reason `protobuf:"varint,10,opt,name=reason,proto3,enum=tzero.v1.payment.CompleteManualAmlCheckResponse_Rejected_Reason" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2204,10 +2366,18 @@ func (*CompleteManualAmlCheckResponse_Rejected) Descriptor() ([]byte, []int) {
 	return file_tzero_v1_payment_network_proto_rawDescGZIP(), []int{11, 1}
 }
 
+func (x *CompleteManualAmlCheckResponse_Rejected) GetReason() CompleteManualAmlCheckResponse_Rejected_Reason {
+	if x != nil {
+		return x.Reason
+	}
+	return CompleteManualAmlCheckResponse_Rejected_REASON_UNSPECIFIED
+}
+
 type FinalizePayoutRequest_Success struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
 	// Payment receipt might contain metadata about payment recognizable by the Payout Requester.
+	// Required, with the rail's reference set, when the PayoutRequest carries ccp_id; otherwise InvalidArgument.
 	Receipt       *common.PaymentReceipt `protobuf:"bytes,30,opt,name=receipt,proto3,oneof" json:"receipt,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2298,7 +2468,7 @@ var File_tzero_v1_payment_network_proto protoreflect.FileDescriptor
 
 const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\n" +
-	"\x1etzero/v1/payment/network.proto\x12\x10tzero.v1.payment\x1a\x1ctzero/v1/common/common.proto\x1a\x1dtzero/v1/common/timeout.proto\x1a'tzero/v1/common/payment_attribute.proto\x1a$tzero/v1/common/payment_method.proto\x1a%tzero/v1/common/payment_receipt.proto\x1a\x1ftzero/v1/payment/provider.proto\x1a\x1divms101/v1/ivms/ivms101.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xa6\a\n" +
+	"\x1etzero/v1/payment/network.proto\x12\x10tzero.v1.payment\x1a\x1ctzero/v1/common/common.proto\x1a\x1dtzero/v1/common/timeout.proto\x1a'tzero/v1/common/payment_attribute.proto\x1a$tzero/v1/common/payment_method.proto\x1a%tzero/v1/common/payment_purpose.proto\x1a%tzero/v1/common/payment_receipt.proto\x1a\x1ftzero/v1/payment/provider.proto\x1a\x1divms101/v1/ivms/ivms101.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xa6\a\n" +
 	"\x12UpdateQuoteRequest\x12C\n" +
 	"\apay_out\x18\n" +
 	" \x03(\v2*.tzero.v1.payment.UpdateQuoteRequest.QuoteR\x06payOut\x1a\xbc\x06\n" +
@@ -2344,7 +2514,7 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"attributes\x12)\n" +
 	"\x06ccp_id\x18Z \x01(\rB\r\xbaH\n" +
 	"*\b\x18\xff\xff\xff\xff\a \x00H\x00R\x05ccpId\x88\x01\x01B\t\n" +
-	"\a_ccp_id\"\x90\r\n" +
+	"\a_ccp_id\"\xcc\r\n" +
 	"\x10GetQuoteResponse\x12F\n" +
 	"\asuccess\x18\x14 \x01(\v2*.tzero.v1.payment.GetQuoteResponse.SuccessH\x00R\asuccess\x12F\n" +
 	"\afailure\x18\x1e \x01(\v2*.tzero.v1.payment.GetQuoteResponse.FailureH\x00R\afailure\x12O\n" +
@@ -2359,10 +2529,11 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\bquote_id\x18\x1e \x01(\v2\x19.tzero.v1.payment.QuoteIdB\x06\xbaH\x03\xc8\x01\x01R\aquoteId\x12F\n" +
 	"\x0epay_out_amount\x18( \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\fpayOutAmount\x12M\n" +
 	"\x11settlement_amount\x182 \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\x10settlementAmount\x12*\n" +
-	"\x03fix\x18< \x01(\v2\x18.tzero.v1.common.DecimalR\x03fix\x1a\xf9\x01\n" +
+	"\x03fix\x18< \x01(\v2\x18.tzero.v1.common.DecimalR\x03fix\x1a\xb5\x02\n" +
 	"\aFailure\x12I\n" +
 	"\x06reason\x18\n" +
-	" \x01(\x0e21.tzero.v1.payment.GetQuoteResponse.Failure.ReasonR\x06reason\"\xa2\x01\n" +
+	" \x01(\x0e21.tzero.v1.payment.GetQuoteResponse.Failure.ReasonR\x06reason\x12:\n" +
+	"\x05cause\x18\x14 \x01(\x0e2$.tzero.v1.payment.QuoteNotFoundCauseR\x05cause\"\xa2\x01\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REASON_QUOTE_NOT_FOUND\x10\n" +
@@ -2394,7 +2565,7 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\n" +
 	"total_used\x18\x1e \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\ttotalUsed\x12M\n" +
 	"\x11prefunding_amount\x182 \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\x10prefundingAmountB\x0f\n" +
-	"\x06result\x12\x05\xbaH\x02\b\x01\"\xfb\x06\n" +
+	"\x06result\x12\x05\xbaH\x02\b\x01\"\xa1\a\n" +
 	"\x14CreatePaymentRequest\x125\n" +
 	"\x11payment_client_id\x18\n" +
 	" \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x0fpaymentClientId\x12?\n" +
@@ -2405,23 +2576,26 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\bquote_id\x18< \x01(\v2\x19.tzero.v1.payment.QuoteIdH\x00R\aquoteId\x88\x01\x01\x12C\n" +
 	"\n" +
 	"attributes\x18P \x01(\v2#.tzero.v1.payment.PaymentAttributesR\n" +
-	"attributes\x12g\n" +
-	"\x10travel_rule_data\x18d \x01(\v25.tzero.v1.payment.CreatePaymentRequest.TravelRuleDataB\x06\xbaH\x03\xc8\x01\x01R\x0etravelRuleData\x1a\xf0\x02\n" +
+	"attributes\x12)\n" +
+	"\x06ccp_id\x18Z \x01(\rB\r\xbaH\n" +
+	"*\b\x18\xff\xff\xff\xff\a \x00H\x01R\x05ccpId\x88\x01\x01\x12g\n" +
+	"\x10travel_rule_data\x18d \x01(\v25.tzero.v1.payment.CreatePaymentRequest.TravelRuleDataB\x06\xbaH\x03\xc8\x01\x01R\x0etravelRuleData\x124\n" +
+	"\x0flegal_entity_id\x18n \x01(\rB\a\xbaH\x04*\x02 \x00H\x02R\rlegalEntityId\x88\x01\x01\x1a\x96\x02\n" +
 	"\x0eTravelRuleData\x129\n" +
 	"\n" +
 	"originator\x18\n" +
 	" \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\n" +
 	"originator\x12;\n" +
-	"\vbeneficiary\x18\x14 \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12Z\n" +
-	"#originator_provider_legal_entity_id\x18\x1e \x01(\rB\a\xbaH\x04*\x02 \x00H\x00R\x1foriginatorProviderLegalEntityId\x88\x01\x01\x12N\n" +
-	"\x0fpayment_purpose\x18( \x01(\v2 .tzero.v1.payment.PaymentPurposeH\x01R\x0epaymentPurpose\x88\x01\x01B&\n" +
-	"$_originator_provider_legal_entity_idB\x12\n" +
-	"\x10_payment_purposeB\v\n" +
-	"\t_quote_id\"W\n" +
+	"\vbeneficiary\x18\x14 \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12M\n" +
+	"\x0fpayment_purpose\x18( \x01(\v2\x1f.tzero.v1.common.PaymentPurposeH\x00R\x0epaymentPurpose\x88\x01\x01B\x12\n" +
+	"\x10_payment_purposeJ\x04\b\x1e\x10\x1fR#originator_provider_legal_entity_idB\v\n" +
+	"\t_quote_idB\t\n" +
+	"\a_ccp_idB\x12\n" +
+	"\x10_legal_entity_id\"W\n" +
 	"\aQuoteId\x12\"\n" +
 	"\bquote_id\x18\x1e \x01(\x03B\a\xbaH\x04\"\x02 \x00R\aquoteId\x12(\n" +
 	"\vprovider_id\x18( \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\n" +
-	"providerId\"\xf7\b\n" +
+	"providerId\"\xd2\t\n" +
 	"\x15CreatePaymentResponse\x123\n" +
 	"\x11payment_client_id\x18\n" +
 	" \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x0fpaymentClientId\x12N\n" +
@@ -2440,10 +2614,11 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"payment_id\x18\n" +
 	" \x01(\x04B\a\xbaH\x042\x02 \x00R\tpaymentId\x12M\n" +
 	"\x11settlement_amount\x18\x14 \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\x10settlementAmount\x125\n" +
-	"\x12payout_provider_id\x18\x1e \x01(\rB\a\xbaH\x04*\x02 \x00R\x10payoutProviderId:\x02\x18\x01\x1a\xbc\x02\n" +
+	"\x12payout_provider_id\x18\x1e \x01(\rB\a\xbaH\x04*\x02 \x00R\x10payoutProviderId:\x02\x18\x01\x1a\x97\x03\n" +
 	"\aFailure\x12N\n" +
 	"\x06reason\x18\n" +
-	" \x01(\x0e26.tzero.v1.payment.CreatePaymentResponse.Failure.ReasonR\x06reason\"\xe0\x01\n" +
+	" \x01(\x0e26.tzero.v1.payment.CreatePaymentResponse.Failure.ReasonR\x06reason\x12:\n" +
+	"\x05cause\x18\x14 \x01(\x0e2$.tzero.v1.payment.QuoteNotFoundCauseR\x05cause\"\xff\x01\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REASON_QUOTE_NOT_FOUND\x10\n" +
@@ -2452,7 +2627,8 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	" REASON_AMOUNT_EXCEEDS_QUOTE_BAND\x10\x1e\x12\x18\n" +
 	"\x14REASON_QUOTE_EXPIRED\x10(\x12\x1b\n" +
 	"\x17REASON_QUOTE_ID_UNKNOWN\x102\x12\x1b\n" +
-	"\x17REASON_AMOUNT_TOO_SMALL\x10<B\x0f\n" +
+	"\x17REASON_AMOUNT_TOO_SMALL\x10<\x12\x1d\n" +
+	"\x19REASON_CCP_LIMIT_EXCEEDED\x10FB\x0f\n" +
 	"\x06result\x12\x05\xbaH\x02\b\x01\"\xb6\x01\n" +
 	"\x14ConfirmPayoutRequest\x12&\n" +
 	"\n" +
@@ -2474,7 +2650,7 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\bRejected\x12 \n" +
 	"\x06reason\x18\n" +
 	" \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\x06reasonB\x0f\n" +
-	"\x06result\x12\x05\xbaH\x02\b\x01\"\xcb\x04\n" +
+	"\x06result\x12\x05\xbaH\x02\b\x01\"\xdb\a\n" +
 	"\x1eCompleteManualAmlCheckResponse\x12W\n" +
 	"\bapproved\x18\x1e \x01(\v29.tzero.v1.payment.CompleteManualAmlCheckResponse.ApprovedH\x00R\bapproved\x12W\n" +
 	"\brejected\x18( \x01(\v29.tzero.v1.payment.CompleteManualAmlCheckResponse.RejectedH\x00R\brejected\x1a\xd9\x02\n" +
@@ -2485,9 +2661,19 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\x10pay_out_quote_id\x18\x1e \x01(\x03B\a\xbaH\x04\"\x02 \x00R\rpayOutQuoteId\x12=\n" +
 	"\x17pay_out_client_quote_id\x18( \x01(\tB\a\xbaH\x04r\x02\x18@R\x13payOutClientQuoteId\x12E\n" +
 	"\vpayout_rate\x18< \x01(\v2\x1c.tzero.v1.payment.PayoutRateB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"payoutRate\x1a\n" +
-	"\n" +
-	"\bRejectedB\x0f\n" +
+	"payoutRate\x1a\x99\x03\n" +
+	"\bRejected\x12X\n" +
+	"\x06reason\x18\n" +
+	" \x01(\x0e2@.tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected.ReasonR\x06reason\"\xb2\x02\n" +
+	"\x06Reason\x12\x16\n" +
+	"\x12REASON_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cREASON_AML_RISK_CHECK_FAILED\x10\n" +
+	"\x12&\n" +
+	"\"REASON_NO_QUOTE_AFTER_AML_APPROVAL\x10\x14\x12,\n" +
+	"(REASON_QUOTE_REJECTED_AFTER_AML_APPROVAL\x10\x1e\x121\n" +
+	"-REASON_QUOTE_NOT_CONFIRMED_AFTER_AML_APPROVAL\x10(\x123\n" +
+	"/REASON_CREDIT_LIMIT_EXCEEDED_AFTER_AML_APPROVAL\x102\x120\n" +
+	",REASON_CCP_LIMIT_EXCEEDED_AFTER_AML_APPROVAL\x10<B\x0f\n" +
 	"\x06result\x12\x05\xbaH\x02\b\x01\"\xba\x02\n" +
 	"\rPaymentAmount\x12\x85\x01\n" +
 	"\x0epay_out_amount\x18\x14 \x01(\v2\x18.tzero.v1.common.DecimalBC\xbaH@\xba\x01=\x12(pay_out_amount must be greater than zero\x1a\x11this.unscaled > 0H\x00R\fpayOutAmount\x12\x8f\x01\n" +
@@ -2510,7 +2696,12 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\x16FinalizePayoutResponse*@\n" +
 	"\tQuoteType\x12\x1a\n" +
 	"\x16QUOTE_TYPE_UNSPECIFIED\x10\x00\x12\x17\n" +
-	"\x13QUOTE_TYPE_REALTIME\x10\x012\xab\x05\n" +
+	"\x13QUOTE_TYPE_REALTIME\x10\x01*\x9f\x01\n" +
+	"\x12QuoteNotFoundCause\x12%\n" +
+	"!QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED\x10\x00\x126\n" +
+	"2QUOTE_NOT_FOUND_CAUSE_ATTRIBUTE_VALUE_NOT_ACCEPTED\x10\n" +
+	"\x12*\n" +
+	"&QUOTE_NOT_FOUND_CAUSE_AMOUNT_TOO_LARGE\x10\x142\xab\x05\n" +
 	"\x0eNetworkService\x12e\n" +
 	"\vUpdateQuote\x12$.tzero.v1.payment.UpdateQuoteRequest\x1a%.tzero.v1.payment.UpdateQuoteResponse\"\t\xa2\xa7\x1d\x02\b\x1e\x90\x02\x02\x12\\\n" +
 	"\bGetQuote\x12!.tzero.v1.payment.GetQuoteRequest\x1a\".tzero.v1.payment.GetQuoteResponse\"\t\xa2\xa7\x1d\x02\b\x1e\x90\x02\x01\x12k\n" +
@@ -2532,135 +2723,140 @@ func file_tzero_v1_payment_network_proto_rawDescGZIP() []byte {
 	return file_tzero_v1_payment_network_proto_rawDescData
 }
 
-var file_tzero_v1_payment_network_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_tzero_v1_payment_network_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_tzero_v1_payment_network_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_tzero_v1_payment_network_proto_goTypes = []any{
-	(QuoteType)(0),                                    // 0: tzero.v1.payment.QuoteType
-	(GetQuoteResponse_Failure_Reason)(0),              // 1: tzero.v1.payment.GetQuoteResponse.Failure.Reason
-	(CreatePaymentResponse_Failure_Reason)(0),         // 2: tzero.v1.payment.CreatePaymentResponse.Failure.Reason
-	(*UpdateQuoteRequest)(nil),                        // 3: tzero.v1.payment.UpdateQuoteRequest
-	(*UpdateQuoteResponse)(nil),                       // 4: tzero.v1.payment.UpdateQuoteResponse
-	(*PaymentAttributes)(nil),                         // 5: tzero.v1.payment.PaymentAttributes
-	(*GetQuoteRequest)(nil),                           // 6: tzero.v1.payment.GetQuoteRequest
-	(*GetQuoteResponse)(nil),                          // 7: tzero.v1.payment.GetQuoteResponse
-	(*CreatePaymentRequest)(nil),                      // 8: tzero.v1.payment.CreatePaymentRequest
-	(*QuoteId)(nil),                                   // 9: tzero.v1.payment.QuoteId
-	(*CreatePaymentResponse)(nil),                     // 10: tzero.v1.payment.CreatePaymentResponse
-	(*ConfirmPayoutRequest)(nil),                      // 11: tzero.v1.payment.ConfirmPayoutRequest
-	(*ConfirmPayoutResponse)(nil),                     // 12: tzero.v1.payment.ConfirmPayoutResponse
-	(*CompleteManualAmlCheckRequest)(nil),             // 13: tzero.v1.payment.CompleteManualAmlCheckRequest
-	(*CompleteManualAmlCheckResponse)(nil),            // 14: tzero.v1.payment.CompleteManualAmlCheckResponse
-	(*PaymentAmount)(nil),                             // 15: tzero.v1.payment.PaymentAmount
-	(*FinalizePayoutRequest)(nil),                     // 16: tzero.v1.payment.FinalizePayoutRequest
-	(*FinalizePayoutResponse)(nil),                    // 17: tzero.v1.payment.FinalizePayoutResponse
-	(*UpdateQuoteRequest_Quote)(nil),                  // 18: tzero.v1.payment.UpdateQuoteRequest.Quote
-	(*UpdateQuoteRequest_Quote_Band)(nil),             // 19: tzero.v1.payment.UpdateQuoteRequest.Quote.Band
-	(*GetQuoteResponse_Success)(nil),                  // 20: tzero.v1.payment.GetQuoteResponse.Success
-	(*GetQuoteResponse_Failure)(nil),                  // 21: tzero.v1.payment.GetQuoteResponse.Failure
-	(*GetQuoteResponse_ProviderQuote)(nil),            // 22: tzero.v1.payment.GetQuoteResponse.ProviderQuote
-	(*GetQuoteResponse_ProviderQuote_Settlement)(nil), // 23: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement
-	(*CreatePaymentRequest_TravelRuleData)(nil),       // 24: tzero.v1.payment.CreatePaymentRequest.TravelRuleData
-	(*CreatePaymentResponse_Accepted)(nil),            // 25: tzero.v1.payment.CreatePaymentResponse.Accepted
-	(*CreatePaymentResponse_SettlementRequired)(nil),  // 26: tzero.v1.payment.CreatePaymentResponse.SettlementRequired
-	(*CreatePaymentResponse_Failure)(nil),             // 27: tzero.v1.payment.CreatePaymentResponse.Failure
-	(*CompleteManualAmlCheckRequest_Approved)(nil),    // 28: tzero.v1.payment.CompleteManualAmlCheckRequest.Approved
-	(*CompleteManualAmlCheckRequest_Rejected)(nil),    // 29: tzero.v1.payment.CompleteManualAmlCheckRequest.Rejected
-	(*CompleteManualAmlCheckResponse_Approved)(nil),   // 30: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved
-	(*CompleteManualAmlCheckResponse_Rejected)(nil),   // 31: tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected
-	(*FinalizePayoutRequest_Success)(nil),             // 32: tzero.v1.payment.FinalizePayoutRequest.Success
-	(*FinalizePayoutRequest_Failure)(nil),             // 33: tzero.v1.payment.FinalizePayoutRequest.Failure
-	(common.FlowType)(0),                              // 34: tzero.v1.common.FlowType
-	(common.PartyRelationship)(0),                     // 35: tzero.v1.common.PartyRelationship
-	(common.PaymentMethodType)(0),                     // 36: tzero.v1.common.PaymentMethodType
-	(*common.PaymentDetails)(nil),                     // 37: tzero.v1.common.PaymentDetails
-	(*common.PaymentReceipt)(nil),                     // 38: tzero.v1.common.PaymentReceipt
-	(*common.Decimal)(nil),                            // 39: tzero.v1.common.Decimal
-	(*timestamppb.Timestamp)(nil),                     // 40: google.protobuf.Timestamp
-	(*ivms.Person)(nil),                               // 41: ivms101.Person
-	(*PaymentPurpose)(nil),                            // 42: tzero.v1.payment.PaymentPurpose
-	(*PayoutRate)(nil),                                // 43: tzero.v1.payment.PayoutRate
+	(QuoteType)(0),                                      // 0: tzero.v1.payment.QuoteType
+	(QuoteNotFoundCause)(0),                             // 1: tzero.v1.payment.QuoteNotFoundCause
+	(GetQuoteResponse_Failure_Reason)(0),                // 2: tzero.v1.payment.GetQuoteResponse.Failure.Reason
+	(CreatePaymentResponse_Failure_Reason)(0),           // 3: tzero.v1.payment.CreatePaymentResponse.Failure.Reason
+	(CompleteManualAmlCheckResponse_Rejected_Reason)(0), // 4: tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected.Reason
+	(*UpdateQuoteRequest)(nil),                          // 5: tzero.v1.payment.UpdateQuoteRequest
+	(*UpdateQuoteResponse)(nil),                         // 6: tzero.v1.payment.UpdateQuoteResponse
+	(*PaymentAttributes)(nil),                           // 7: tzero.v1.payment.PaymentAttributes
+	(*GetQuoteRequest)(nil),                             // 8: tzero.v1.payment.GetQuoteRequest
+	(*GetQuoteResponse)(nil),                            // 9: tzero.v1.payment.GetQuoteResponse
+	(*CreatePaymentRequest)(nil),                        // 10: tzero.v1.payment.CreatePaymentRequest
+	(*QuoteId)(nil),                                     // 11: tzero.v1.payment.QuoteId
+	(*CreatePaymentResponse)(nil),                       // 12: tzero.v1.payment.CreatePaymentResponse
+	(*ConfirmPayoutRequest)(nil),                        // 13: tzero.v1.payment.ConfirmPayoutRequest
+	(*ConfirmPayoutResponse)(nil),                       // 14: tzero.v1.payment.ConfirmPayoutResponse
+	(*CompleteManualAmlCheckRequest)(nil),               // 15: tzero.v1.payment.CompleteManualAmlCheckRequest
+	(*CompleteManualAmlCheckResponse)(nil),              // 16: tzero.v1.payment.CompleteManualAmlCheckResponse
+	(*PaymentAmount)(nil),                               // 17: tzero.v1.payment.PaymentAmount
+	(*FinalizePayoutRequest)(nil),                       // 18: tzero.v1.payment.FinalizePayoutRequest
+	(*FinalizePayoutResponse)(nil),                      // 19: tzero.v1.payment.FinalizePayoutResponse
+	(*UpdateQuoteRequest_Quote)(nil),                    // 20: tzero.v1.payment.UpdateQuoteRequest.Quote
+	(*UpdateQuoteRequest_Quote_Band)(nil),               // 21: tzero.v1.payment.UpdateQuoteRequest.Quote.Band
+	(*GetQuoteResponse_Success)(nil),                    // 22: tzero.v1.payment.GetQuoteResponse.Success
+	(*GetQuoteResponse_Failure)(nil),                    // 23: tzero.v1.payment.GetQuoteResponse.Failure
+	(*GetQuoteResponse_ProviderQuote)(nil),              // 24: tzero.v1.payment.GetQuoteResponse.ProviderQuote
+	(*GetQuoteResponse_ProviderQuote_Settlement)(nil),   // 25: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement
+	(*CreatePaymentRequest_TravelRuleData)(nil),         // 26: tzero.v1.payment.CreatePaymentRequest.TravelRuleData
+	(*CreatePaymentResponse_Accepted)(nil),              // 27: tzero.v1.payment.CreatePaymentResponse.Accepted
+	(*CreatePaymentResponse_SettlementRequired)(nil),    // 28: tzero.v1.payment.CreatePaymentResponse.SettlementRequired
+	(*CreatePaymentResponse_Failure)(nil),               // 29: tzero.v1.payment.CreatePaymentResponse.Failure
+	(*CompleteManualAmlCheckRequest_Approved)(nil),      // 30: tzero.v1.payment.CompleteManualAmlCheckRequest.Approved
+	(*CompleteManualAmlCheckRequest_Rejected)(nil),      // 31: tzero.v1.payment.CompleteManualAmlCheckRequest.Rejected
+	(*CompleteManualAmlCheckResponse_Approved)(nil),     // 32: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved
+	(*CompleteManualAmlCheckResponse_Rejected)(nil),     // 33: tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected
+	(*FinalizePayoutRequest_Success)(nil),               // 34: tzero.v1.payment.FinalizePayoutRequest.Success
+	(*FinalizePayoutRequest_Failure)(nil),               // 35: tzero.v1.payment.FinalizePayoutRequest.Failure
+	(common.FlowType)(0),                                // 36: tzero.v1.common.FlowType
+	(common.PartyRelationship)(0),                       // 37: tzero.v1.common.PartyRelationship
+	(common.PaymentMethodType)(0),                       // 38: tzero.v1.common.PaymentMethodType
+	(*common.PaymentDetails)(nil),                       // 39: tzero.v1.common.PaymentDetails
+	(*common.PaymentReceipt)(nil),                       // 40: tzero.v1.common.PaymentReceipt
+	(*common.Decimal)(nil),                              // 41: tzero.v1.common.Decimal
+	(*timestamppb.Timestamp)(nil),                       // 42: google.protobuf.Timestamp
+	(*ivms.Person)(nil),                                 // 43: ivms101.Person
+	(*common.PaymentPurpose)(nil),                       // 44: tzero.v1.common.PaymentPurpose
+	(*PayoutRate)(nil),                                  // 45: tzero.v1.payment.PayoutRate
 }
 var file_tzero_v1_payment_network_proto_depIdxs = []int32{
-	18, // 0: tzero.v1.payment.UpdateQuoteRequest.pay_out:type_name -> tzero.v1.payment.UpdateQuoteRequest.Quote
-	34, // 1: tzero.v1.payment.PaymentAttributes.flow_type:type_name -> tzero.v1.common.FlowType
-	35, // 2: tzero.v1.payment.PaymentAttributes.party_relationship:type_name -> tzero.v1.common.PartyRelationship
-	15, // 3: tzero.v1.payment.GetQuoteRequest.amount:type_name -> tzero.v1.payment.PaymentAmount
-	36, // 4: tzero.v1.payment.GetQuoteRequest.pay_out_method:type_name -> tzero.v1.common.PaymentMethodType
+	20, // 0: tzero.v1.payment.UpdateQuoteRequest.pay_out:type_name -> tzero.v1.payment.UpdateQuoteRequest.Quote
+	36, // 1: tzero.v1.payment.PaymentAttributes.flow_type:type_name -> tzero.v1.common.FlowType
+	37, // 2: tzero.v1.payment.PaymentAttributes.party_relationship:type_name -> tzero.v1.common.PartyRelationship
+	17, // 3: tzero.v1.payment.GetQuoteRequest.amount:type_name -> tzero.v1.payment.PaymentAmount
+	38, // 4: tzero.v1.payment.GetQuoteRequest.pay_out_method:type_name -> tzero.v1.common.PaymentMethodType
 	0,  // 5: tzero.v1.payment.GetQuoteRequest.quote_type:type_name -> tzero.v1.payment.QuoteType
-	5,  // 6: tzero.v1.payment.GetQuoteRequest.attributes:type_name -> tzero.v1.payment.PaymentAttributes
-	20, // 7: tzero.v1.payment.GetQuoteResponse.success:type_name -> tzero.v1.payment.GetQuoteResponse.Success
-	21, // 8: tzero.v1.payment.GetQuoteResponse.failure:type_name -> tzero.v1.payment.GetQuoteResponse.Failure
-	22, // 9: tzero.v1.payment.GetQuoteResponse.all_quotes:type_name -> tzero.v1.payment.GetQuoteResponse.ProviderQuote
-	15, // 10: tzero.v1.payment.CreatePaymentRequest.amount:type_name -> tzero.v1.payment.PaymentAmount
-	37, // 11: tzero.v1.payment.CreatePaymentRequest.payment_details:type_name -> tzero.v1.common.PaymentDetails
-	9,  // 12: tzero.v1.payment.CreatePaymentRequest.quote_id:type_name -> tzero.v1.payment.QuoteId
-	5,  // 13: tzero.v1.payment.CreatePaymentRequest.attributes:type_name -> tzero.v1.payment.PaymentAttributes
-	24, // 14: tzero.v1.payment.CreatePaymentRequest.travel_rule_data:type_name -> tzero.v1.payment.CreatePaymentRequest.TravelRuleData
-	25, // 15: tzero.v1.payment.CreatePaymentResponse.accepted:type_name -> tzero.v1.payment.CreatePaymentResponse.Accepted
-	26, // 16: tzero.v1.payment.CreatePaymentResponse.settlement_required:type_name -> tzero.v1.payment.CreatePaymentResponse.SettlementRequired
-	27, // 17: tzero.v1.payment.CreatePaymentResponse.failure:type_name -> tzero.v1.payment.CreatePaymentResponse.Failure
-	38, // 18: tzero.v1.payment.ConfirmPayoutRequest.receipt:type_name -> tzero.v1.common.PaymentReceipt
-	28, // 19: tzero.v1.payment.CompleteManualAmlCheckRequest.approved:type_name -> tzero.v1.payment.CompleteManualAmlCheckRequest.Approved
-	29, // 20: tzero.v1.payment.CompleteManualAmlCheckRequest.rejected:type_name -> tzero.v1.payment.CompleteManualAmlCheckRequest.Rejected
-	30, // 21: tzero.v1.payment.CompleteManualAmlCheckResponse.approved:type_name -> tzero.v1.payment.CompleteManualAmlCheckResponse.Approved
-	31, // 22: tzero.v1.payment.CompleteManualAmlCheckResponse.rejected:type_name -> tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected
-	39, // 23: tzero.v1.payment.PaymentAmount.pay_out_amount:type_name -> tzero.v1.common.Decimal
-	39, // 24: tzero.v1.payment.PaymentAmount.settlement_amount:type_name -> tzero.v1.common.Decimal
-	32, // 25: tzero.v1.payment.FinalizePayoutRequest.success:type_name -> tzero.v1.payment.FinalizePayoutRequest.Success
-	33, // 26: tzero.v1.payment.FinalizePayoutRequest.failure:type_name -> tzero.v1.payment.FinalizePayoutRequest.Failure
+	7,  // 6: tzero.v1.payment.GetQuoteRequest.attributes:type_name -> tzero.v1.payment.PaymentAttributes
+	22, // 7: tzero.v1.payment.GetQuoteResponse.success:type_name -> tzero.v1.payment.GetQuoteResponse.Success
+	23, // 8: tzero.v1.payment.GetQuoteResponse.failure:type_name -> tzero.v1.payment.GetQuoteResponse.Failure
+	24, // 9: tzero.v1.payment.GetQuoteResponse.all_quotes:type_name -> tzero.v1.payment.GetQuoteResponse.ProviderQuote
+	17, // 10: tzero.v1.payment.CreatePaymentRequest.amount:type_name -> tzero.v1.payment.PaymentAmount
+	39, // 11: tzero.v1.payment.CreatePaymentRequest.payment_details:type_name -> tzero.v1.common.PaymentDetails
+	11, // 12: tzero.v1.payment.CreatePaymentRequest.quote_id:type_name -> tzero.v1.payment.QuoteId
+	7,  // 13: tzero.v1.payment.CreatePaymentRequest.attributes:type_name -> tzero.v1.payment.PaymentAttributes
+	26, // 14: tzero.v1.payment.CreatePaymentRequest.travel_rule_data:type_name -> tzero.v1.payment.CreatePaymentRequest.TravelRuleData
+	27, // 15: tzero.v1.payment.CreatePaymentResponse.accepted:type_name -> tzero.v1.payment.CreatePaymentResponse.Accepted
+	28, // 16: tzero.v1.payment.CreatePaymentResponse.settlement_required:type_name -> tzero.v1.payment.CreatePaymentResponse.SettlementRequired
+	29, // 17: tzero.v1.payment.CreatePaymentResponse.failure:type_name -> tzero.v1.payment.CreatePaymentResponse.Failure
+	40, // 18: tzero.v1.payment.ConfirmPayoutRequest.receipt:type_name -> tzero.v1.common.PaymentReceipt
+	30, // 19: tzero.v1.payment.CompleteManualAmlCheckRequest.approved:type_name -> tzero.v1.payment.CompleteManualAmlCheckRequest.Approved
+	31, // 20: tzero.v1.payment.CompleteManualAmlCheckRequest.rejected:type_name -> tzero.v1.payment.CompleteManualAmlCheckRequest.Rejected
+	32, // 21: tzero.v1.payment.CompleteManualAmlCheckResponse.approved:type_name -> tzero.v1.payment.CompleteManualAmlCheckResponse.Approved
+	33, // 22: tzero.v1.payment.CompleteManualAmlCheckResponse.rejected:type_name -> tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected
+	41, // 23: tzero.v1.payment.PaymentAmount.pay_out_amount:type_name -> tzero.v1.common.Decimal
+	41, // 24: tzero.v1.payment.PaymentAmount.settlement_amount:type_name -> tzero.v1.common.Decimal
+	34, // 25: tzero.v1.payment.FinalizePayoutRequest.success:type_name -> tzero.v1.payment.FinalizePayoutRequest.Success
+	35, // 26: tzero.v1.payment.FinalizePayoutRequest.failure:type_name -> tzero.v1.payment.FinalizePayoutRequest.Failure
 	0,  // 27: tzero.v1.payment.UpdateQuoteRequest.Quote.quote_type:type_name -> tzero.v1.payment.QuoteType
-	36, // 28: tzero.v1.payment.UpdateQuoteRequest.Quote.payment_method:type_name -> tzero.v1.common.PaymentMethodType
-	19, // 29: tzero.v1.payment.UpdateQuoteRequest.Quote.bands:type_name -> tzero.v1.payment.UpdateQuoteRequest.Quote.Band
-	40, // 30: tzero.v1.payment.UpdateQuoteRequest.Quote.expiration:type_name -> google.protobuf.Timestamp
-	40, // 31: tzero.v1.payment.UpdateQuoteRequest.Quote.timestamp:type_name -> google.protobuf.Timestamp
-	39, // 32: tzero.v1.payment.UpdateQuoteRequest.Quote.Band.max_amount:type_name -> tzero.v1.common.Decimal
-	39, // 33: tzero.v1.payment.UpdateQuoteRequest.Quote.Band.rate:type_name -> tzero.v1.common.Decimal
-	39, // 34: tzero.v1.payment.UpdateQuoteRequest.Quote.Band.fix:type_name -> tzero.v1.common.Decimal
-	39, // 35: tzero.v1.payment.GetQuoteResponse.Success.rate:type_name -> tzero.v1.common.Decimal
-	40, // 36: tzero.v1.payment.GetQuoteResponse.Success.expiration:type_name -> google.protobuf.Timestamp
-	9,  // 37: tzero.v1.payment.GetQuoteResponse.Success.quote_id:type_name -> tzero.v1.payment.QuoteId
-	39, // 38: tzero.v1.payment.GetQuoteResponse.Success.pay_out_amount:type_name -> tzero.v1.common.Decimal
-	39, // 39: tzero.v1.payment.GetQuoteResponse.Success.settlement_amount:type_name -> tzero.v1.common.Decimal
-	39, // 40: tzero.v1.payment.GetQuoteResponse.Success.fix:type_name -> tzero.v1.common.Decimal
-	1,  // 41: tzero.v1.payment.GetQuoteResponse.Failure.reason:type_name -> tzero.v1.payment.GetQuoteResponse.Failure.Reason
-	9,  // 42: tzero.v1.payment.GetQuoteResponse.ProviderQuote.quote_id:type_name -> tzero.v1.payment.QuoteId
-	39, // 43: tzero.v1.payment.GetQuoteResponse.ProviderQuote.rate:type_name -> tzero.v1.common.Decimal
-	40, // 44: tzero.v1.payment.GetQuoteResponse.ProviderQuote.expiration:type_name -> google.protobuf.Timestamp
-	39, // 45: tzero.v1.payment.GetQuoteResponse.ProviderQuote.pay_out_amount:type_name -> tzero.v1.common.Decimal
-	23, // 46: tzero.v1.payment.GetQuoteResponse.ProviderQuote.settlement:type_name -> tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement
-	39, // 47: tzero.v1.payment.GetQuoteResponse.ProviderQuote.fix:type_name -> tzero.v1.common.Decimal
-	39, // 48: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.amount:type_name -> tzero.v1.common.Decimal
-	39, // 49: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.credit_limit:type_name -> tzero.v1.common.Decimal
-	39, // 50: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.total_used:type_name -> tzero.v1.common.Decimal
-	39, // 51: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.prefunding_amount:type_name -> tzero.v1.common.Decimal
-	41, // 52: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.originator:type_name -> ivms101.Person
-	41, // 53: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.beneficiary:type_name -> ivms101.Person
-	42, // 54: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.payment_purpose:type_name -> tzero.v1.payment.PaymentPurpose
-	39, // 55: tzero.v1.payment.CreatePaymentResponse.Accepted.settlement_amount:type_name -> tzero.v1.common.Decimal
-	39, // 56: tzero.v1.payment.CreatePaymentResponse.Accepted.payout_amount:type_name -> tzero.v1.common.Decimal
-	39, // 57: tzero.v1.payment.CreatePaymentResponse.SettlementRequired.settlement_amount:type_name -> tzero.v1.common.Decimal
-	2,  // 58: tzero.v1.payment.CreatePaymentResponse.Failure.reason:type_name -> tzero.v1.payment.CreatePaymentResponse.Failure.Reason
-	39, // 59: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved.pay_out_amount:type_name -> tzero.v1.common.Decimal
-	39, // 60: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved.settlement_amount:type_name -> tzero.v1.common.Decimal
-	43, // 61: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved.payout_rate:type_name -> tzero.v1.payment.PayoutRate
-	38, // 62: tzero.v1.payment.FinalizePayoutRequest.Success.receipt:type_name -> tzero.v1.common.PaymentReceipt
-	3,  // 63: tzero.v1.payment.NetworkService.UpdateQuote:input_type -> tzero.v1.payment.UpdateQuoteRequest
-	6,  // 64: tzero.v1.payment.NetworkService.GetQuote:input_type -> tzero.v1.payment.GetQuoteRequest
-	8,  // 65: tzero.v1.payment.NetworkService.CreatePayment:input_type -> tzero.v1.payment.CreatePaymentRequest
-	11, // 66: tzero.v1.payment.NetworkService.ConfirmPayout:input_type -> tzero.v1.payment.ConfirmPayoutRequest
-	16, // 67: tzero.v1.payment.NetworkService.FinalizePayout:input_type -> tzero.v1.payment.FinalizePayoutRequest
-	13, // 68: tzero.v1.payment.NetworkService.CompleteManualAmlCheck:input_type -> tzero.v1.payment.CompleteManualAmlCheckRequest
-	4,  // 69: tzero.v1.payment.NetworkService.UpdateQuote:output_type -> tzero.v1.payment.UpdateQuoteResponse
-	7,  // 70: tzero.v1.payment.NetworkService.GetQuote:output_type -> tzero.v1.payment.GetQuoteResponse
-	10, // 71: tzero.v1.payment.NetworkService.CreatePayment:output_type -> tzero.v1.payment.CreatePaymentResponse
-	12, // 72: tzero.v1.payment.NetworkService.ConfirmPayout:output_type -> tzero.v1.payment.ConfirmPayoutResponse
-	17, // 73: tzero.v1.payment.NetworkService.FinalizePayout:output_type -> tzero.v1.payment.FinalizePayoutResponse
-	14, // 74: tzero.v1.payment.NetworkService.CompleteManualAmlCheck:output_type -> tzero.v1.payment.CompleteManualAmlCheckResponse
-	69, // [69:75] is the sub-list for method output_type
-	63, // [63:69] is the sub-list for method input_type
-	63, // [63:63] is the sub-list for extension type_name
-	63, // [63:63] is the sub-list for extension extendee
-	0,  // [0:63] is the sub-list for field type_name
+	38, // 28: tzero.v1.payment.UpdateQuoteRequest.Quote.payment_method:type_name -> tzero.v1.common.PaymentMethodType
+	21, // 29: tzero.v1.payment.UpdateQuoteRequest.Quote.bands:type_name -> tzero.v1.payment.UpdateQuoteRequest.Quote.Band
+	42, // 30: tzero.v1.payment.UpdateQuoteRequest.Quote.expiration:type_name -> google.protobuf.Timestamp
+	42, // 31: tzero.v1.payment.UpdateQuoteRequest.Quote.timestamp:type_name -> google.protobuf.Timestamp
+	41, // 32: tzero.v1.payment.UpdateQuoteRequest.Quote.Band.max_amount:type_name -> tzero.v1.common.Decimal
+	41, // 33: tzero.v1.payment.UpdateQuoteRequest.Quote.Band.rate:type_name -> tzero.v1.common.Decimal
+	41, // 34: tzero.v1.payment.UpdateQuoteRequest.Quote.Band.fix:type_name -> tzero.v1.common.Decimal
+	41, // 35: tzero.v1.payment.GetQuoteResponse.Success.rate:type_name -> tzero.v1.common.Decimal
+	42, // 36: tzero.v1.payment.GetQuoteResponse.Success.expiration:type_name -> google.protobuf.Timestamp
+	11, // 37: tzero.v1.payment.GetQuoteResponse.Success.quote_id:type_name -> tzero.v1.payment.QuoteId
+	41, // 38: tzero.v1.payment.GetQuoteResponse.Success.pay_out_amount:type_name -> tzero.v1.common.Decimal
+	41, // 39: tzero.v1.payment.GetQuoteResponse.Success.settlement_amount:type_name -> tzero.v1.common.Decimal
+	41, // 40: tzero.v1.payment.GetQuoteResponse.Success.fix:type_name -> tzero.v1.common.Decimal
+	2,  // 41: tzero.v1.payment.GetQuoteResponse.Failure.reason:type_name -> tzero.v1.payment.GetQuoteResponse.Failure.Reason
+	1,  // 42: tzero.v1.payment.GetQuoteResponse.Failure.cause:type_name -> tzero.v1.payment.QuoteNotFoundCause
+	11, // 43: tzero.v1.payment.GetQuoteResponse.ProviderQuote.quote_id:type_name -> tzero.v1.payment.QuoteId
+	41, // 44: tzero.v1.payment.GetQuoteResponse.ProviderQuote.rate:type_name -> tzero.v1.common.Decimal
+	42, // 45: tzero.v1.payment.GetQuoteResponse.ProviderQuote.expiration:type_name -> google.protobuf.Timestamp
+	41, // 46: tzero.v1.payment.GetQuoteResponse.ProviderQuote.pay_out_amount:type_name -> tzero.v1.common.Decimal
+	25, // 47: tzero.v1.payment.GetQuoteResponse.ProviderQuote.settlement:type_name -> tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement
+	41, // 48: tzero.v1.payment.GetQuoteResponse.ProviderQuote.fix:type_name -> tzero.v1.common.Decimal
+	41, // 49: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.amount:type_name -> tzero.v1.common.Decimal
+	41, // 50: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.credit_limit:type_name -> tzero.v1.common.Decimal
+	41, // 51: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.total_used:type_name -> tzero.v1.common.Decimal
+	41, // 52: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.prefunding_amount:type_name -> tzero.v1.common.Decimal
+	43, // 53: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.originator:type_name -> ivms101.Person
+	43, // 54: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.beneficiary:type_name -> ivms101.Person
+	44, // 55: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.payment_purpose:type_name -> tzero.v1.common.PaymentPurpose
+	41, // 56: tzero.v1.payment.CreatePaymentResponse.Accepted.settlement_amount:type_name -> tzero.v1.common.Decimal
+	41, // 57: tzero.v1.payment.CreatePaymentResponse.Accepted.payout_amount:type_name -> tzero.v1.common.Decimal
+	41, // 58: tzero.v1.payment.CreatePaymentResponse.SettlementRequired.settlement_amount:type_name -> tzero.v1.common.Decimal
+	3,  // 59: tzero.v1.payment.CreatePaymentResponse.Failure.reason:type_name -> tzero.v1.payment.CreatePaymentResponse.Failure.Reason
+	1,  // 60: tzero.v1.payment.CreatePaymentResponse.Failure.cause:type_name -> tzero.v1.payment.QuoteNotFoundCause
+	41, // 61: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved.pay_out_amount:type_name -> tzero.v1.common.Decimal
+	41, // 62: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved.settlement_amount:type_name -> tzero.v1.common.Decimal
+	45, // 63: tzero.v1.payment.CompleteManualAmlCheckResponse.Approved.payout_rate:type_name -> tzero.v1.payment.PayoutRate
+	4,  // 64: tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected.reason:type_name -> tzero.v1.payment.CompleteManualAmlCheckResponse.Rejected.Reason
+	40, // 65: tzero.v1.payment.FinalizePayoutRequest.Success.receipt:type_name -> tzero.v1.common.PaymentReceipt
+	5,  // 66: tzero.v1.payment.NetworkService.UpdateQuote:input_type -> tzero.v1.payment.UpdateQuoteRequest
+	8,  // 67: tzero.v1.payment.NetworkService.GetQuote:input_type -> tzero.v1.payment.GetQuoteRequest
+	10, // 68: tzero.v1.payment.NetworkService.CreatePayment:input_type -> tzero.v1.payment.CreatePaymentRequest
+	13, // 69: tzero.v1.payment.NetworkService.ConfirmPayout:input_type -> tzero.v1.payment.ConfirmPayoutRequest
+	18, // 70: tzero.v1.payment.NetworkService.FinalizePayout:input_type -> tzero.v1.payment.FinalizePayoutRequest
+	15, // 71: tzero.v1.payment.NetworkService.CompleteManualAmlCheck:input_type -> tzero.v1.payment.CompleteManualAmlCheckRequest
+	6,  // 72: tzero.v1.payment.NetworkService.UpdateQuote:output_type -> tzero.v1.payment.UpdateQuoteResponse
+	9,  // 73: tzero.v1.payment.NetworkService.GetQuote:output_type -> tzero.v1.payment.GetQuoteResponse
+	12, // 74: tzero.v1.payment.NetworkService.CreatePayment:output_type -> tzero.v1.payment.CreatePaymentResponse
+	14, // 75: tzero.v1.payment.NetworkService.ConfirmPayout:output_type -> tzero.v1.payment.ConfirmPayoutResponse
+	19, // 76: tzero.v1.payment.NetworkService.FinalizePayout:output_type -> tzero.v1.payment.FinalizePayoutResponse
+	16, // 77: tzero.v1.payment.NetworkService.CompleteManualAmlCheck:output_type -> tzero.v1.payment.CompleteManualAmlCheckResponse
+	72, // [72:78] is the sub-list for method output_type
+	66, // [66:72] is the sub-list for method input_type
+	66, // [66:66] is the sub-list for extension type_name
+	66, // [66:66] is the sub-list for extension extendee
+	0,  // [0:66] is the sub-list for field type_name
 }
 
 func init() { file_tzero_v1_payment_network_proto_init() }
@@ -2706,7 +2902,7 @@ func file_tzero_v1_payment_network_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tzero_v1_payment_network_proto_rawDesc), len(file_tzero_v1_payment_network_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      5,
 			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
