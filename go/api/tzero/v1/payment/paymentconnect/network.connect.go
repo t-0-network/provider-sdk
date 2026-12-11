@@ -44,6 +44,9 @@ const (
 	// NetworkServiceConfirmPayoutProcedure is the fully-qualified name of the NetworkService's
 	// ConfirmPayout RPC.
 	NetworkServiceConfirmPayoutProcedure = "/tzero.v1.payment.NetworkService/ConfirmPayout"
+	// NetworkServiceReportPayoutSentProcedure is the fully-qualified name of the NetworkService's
+	// ReportPayoutSent RPC.
+	NetworkServiceReportPayoutSentProcedure = "/tzero.v1.payment.NetworkService/ReportPayoutSent"
 	// NetworkServiceFinalizePayoutProcedure is the fully-qualified name of the NetworkService's
 	// FinalizePayout RPC.
 	NetworkServiceFinalizePayoutProcedure = "/tzero.v1.payment.NetworkService/FinalizePayout"
@@ -69,6 +72,10 @@ type NetworkServiceClient interface {
 	//
 	// Deprecated: do not use.
 	ConfirmPayout(context.Context, *connect.Request[payment.ConfirmPayoutRequest]) (*connect.Response[payment.ConfirmPayoutResponse], error)
+	// *
+	// Reports that the pay-out was sent to the payment rail, with the rail's receipt when there is one. The call is
+	// not final: the pay-out can still fail, so report its result with FinalizePayout.
+	ReportPayoutSent(context.Context, *connect.Request[payment.ReportPayoutSentRequest]) (*connect.Response[payment.ReportPayoutSentResponse], error)
 	// *
 	// Reports the final result of a payout: success with an optional receipt, or failure with a reason.
 	FinalizePayout(context.Context, *connect.Request[payment.FinalizePayoutRequest]) (*connect.Response[payment.FinalizePayoutResponse], error)
@@ -117,6 +124,13 @@ func NewNetworkServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
+		reportPayoutSent: connect.NewClient[payment.ReportPayoutSentRequest, payment.ReportPayoutSentResponse](
+			httpClient,
+			baseURL+NetworkServiceReportPayoutSentProcedure,
+			connect.WithSchema(networkServiceMethods.ByName("ReportPayoutSent")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		finalizePayout: connect.NewClient[payment.FinalizePayoutRequest, payment.FinalizePayoutResponse](
 			httpClient,
 			baseURL+NetworkServiceFinalizePayoutProcedure,
@@ -140,6 +154,7 @@ type networkServiceClient struct {
 	getQuote               *connect.Client[payment.GetQuoteRequest, payment.GetQuoteResponse]
 	createPayment          *connect.Client[payment.CreatePaymentRequest, payment.CreatePaymentResponse]
 	confirmPayout          *connect.Client[payment.ConfirmPayoutRequest, payment.ConfirmPayoutResponse]
+	reportPayoutSent       *connect.Client[payment.ReportPayoutSentRequest, payment.ReportPayoutSentResponse]
 	finalizePayout         *connect.Client[payment.FinalizePayoutRequest, payment.FinalizePayoutResponse]
 	completeManualAmlCheck *connect.Client[payment.CompleteManualAmlCheckRequest, payment.CompleteManualAmlCheckResponse]
 }
@@ -164,6 +179,11 @@ func (c *networkServiceClient) CreatePayment(ctx context.Context, req *connect.R
 // Deprecated: do not use.
 func (c *networkServiceClient) ConfirmPayout(ctx context.Context, req *connect.Request[payment.ConfirmPayoutRequest]) (*connect.Response[payment.ConfirmPayoutResponse], error) {
 	return c.confirmPayout.CallUnary(ctx, req)
+}
+
+// ReportPayoutSent calls tzero.v1.payment.NetworkService.ReportPayoutSent.
+func (c *networkServiceClient) ReportPayoutSent(ctx context.Context, req *connect.Request[payment.ReportPayoutSentRequest]) (*connect.Response[payment.ReportPayoutSentResponse], error) {
+	return c.reportPayoutSent.CallUnary(ctx, req)
 }
 
 // FinalizePayout calls tzero.v1.payment.NetworkService.FinalizePayout.
@@ -193,6 +213,10 @@ type NetworkServiceHandler interface {
 	//
 	// Deprecated: do not use.
 	ConfirmPayout(context.Context, *connect.Request[payment.ConfirmPayoutRequest]) (*connect.Response[payment.ConfirmPayoutResponse], error)
+	// *
+	// Reports that the pay-out was sent to the payment rail, with the rail's receipt when there is one. The call is
+	// not final: the pay-out can still fail, so report its result with FinalizePayout.
+	ReportPayoutSent(context.Context, *connect.Request[payment.ReportPayoutSentRequest]) (*connect.Response[payment.ReportPayoutSentResponse], error)
 	// *
 	// Reports the final result of a payout: success with an optional receipt, or failure with a reason.
 	FinalizePayout(context.Context, *connect.Request[payment.FinalizePayoutRequest]) (*connect.Response[payment.FinalizePayoutResponse], error)
@@ -237,6 +261,13 @@ func NewNetworkServiceHandler(svc NetworkServiceHandler, opts ...connect.Handler
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
+	networkServiceReportPayoutSentHandler := connect.NewUnaryHandler(
+		NetworkServiceReportPayoutSentProcedure,
+		svc.ReportPayoutSent,
+		connect.WithSchema(networkServiceMethods.ByName("ReportPayoutSent")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	networkServiceFinalizePayoutHandler := connect.NewUnaryHandler(
 		NetworkServiceFinalizePayoutProcedure,
 		svc.FinalizePayout,
@@ -261,6 +292,8 @@ func NewNetworkServiceHandler(svc NetworkServiceHandler, opts ...connect.Handler
 			networkServiceCreatePaymentHandler.ServeHTTP(w, r)
 		case NetworkServiceConfirmPayoutProcedure:
 			networkServiceConfirmPayoutHandler.ServeHTTP(w, r)
+		case NetworkServiceReportPayoutSentProcedure:
+			networkServiceReportPayoutSentHandler.ServeHTTP(w, r)
 		case NetworkServiceFinalizePayoutProcedure:
 			networkServiceFinalizePayoutHandler.ServeHTTP(w, r)
 		case NetworkServiceCompleteManualAmlCheckProcedure:
@@ -288,6 +321,10 @@ func (UnimplementedNetworkServiceHandler) CreatePayment(context.Context, *connec
 
 func (UnimplementedNetworkServiceHandler) ConfirmPayout(context.Context, *connect.Request[payment.ConfirmPayoutRequest]) (*connect.Response[payment.ConfirmPayoutResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tzero.v1.payment.NetworkService.ConfirmPayout is not implemented"))
+}
+
+func (UnimplementedNetworkServiceHandler) ReportPayoutSent(context.Context, *connect.Request[payment.ReportPayoutSentRequest]) (*connect.Response[payment.ReportPayoutSentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tzero.v1.payment.NetworkService.ReportPayoutSent is not implemented"))
 }
 
 func (UnimplementedNetworkServiceHandler) FinalizePayout(context.Context, *connect.Request[payment.FinalizePayoutRequest]) (*connect.Response[payment.FinalizePayoutResponse], error) {
