@@ -26,7 +26,7 @@ strict = true
 [dependency-groups]
 dev = [
     # Exact, and equal to the connectrpc floor in sdk/pyproject.toml: the stubs in the wheel are
-    # generated with this version, and stubs of one connectrpc minor fail to import on another.
+    # generated with this version, and stubs of one connectrpc minor can fail to import on another.
     "protoc-gen-connectrpc==0.13.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",

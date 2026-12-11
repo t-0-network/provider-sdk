@@ -34,6 +34,7 @@ keccak.new(digest_bits=256, data=data).digest()
 | ≥ 0.12.1 | `connectrpc` | The generated stubs also import `DEFAULT_READ_MAX_BYTES`, which 0.11 lacks. |
 | 0.12.1 with protobuf-py ≥ 0.7 | `connectrpc` | Importing connectrpc fails with `cannot import name 'api_pb' from 'protobuf.wkt'`, because protobuf-py 0.7 no longer re-exports the `*_pb` modules from `protobuf.wkt`. connectrpc 0.13.0 imports them from `protobuf.wkt.google.protobuf`. protovalidate 2.0 fails the same way, so the SDK floor is **`protovalidate>=2.1`**. |
 | ≥ 0.13.0 | `connectrpc` | `MethodInfo` requires `stream_type`. Stubs from an older plugin, and a `MethodInfo` built by hand without it (see `provider/health.py`), fail on import with `TypeError: MethodInfo.__init__() missing 1 required keyword-only argument: 'stream_type'`. The SDK floor is **`>=0.13.0`**, the version the stubs are generated with. |
+| ≥ 0.14.0 | `connectrpc` | The client sends a Connect unary call through `http_client.stream()` with a bytes body, where 0.13 called `post()` (see [section 10](#10-pyqwestclient--wrapper-not-subclass)). SDK 1.4.3 and older read that body as envelopes. Symptom: unary calls fail with `streaming request ends inside its first message`. An exception of the HTTP client that is not an I/O error is `INTERNAL`, where 0.13 reports `UNAVAILABLE`. |
 
 The lesson: the same PyPI name can mean different things across versions. Pin the floor (`>=0.10.0`) — never `>=0.0.1` — so the squat can't satisfy the constraint.
 
@@ -247,9 +248,17 @@ class SigningClient:
         return await self._inner.post(url, headers=headers, content=content)
 ```
 
-ConnectRPC calls exactly 3 methods: `get()`, `post()`, `stream()`. Only these need wrapping, and `get()` is refused: a GET has no body to sign.
+ConnectRPC calls at most 3 methods: `get()`, `post()`, `stream()`. Only these need wrapping, and a GET is refused: it has no body to sign.
 
-`stream()` gets an (async) iterator of envelopes, not bytes, for every streaming call and every gRPC call, unary included. Treating it as bytes (`content + timestamp_bytes`) raises `TypeError`, which ConnectRPC reports as `UNAVAILABLE`. It signs the first envelope as sent; see [docs/STREAMING.md](../STREAMING.md#what-is-signed).
+Do not choose what to sign by the method called. Which method carries a Connect unary call differs between connectrpc versions, and `stream()` gets bytes of two kinds:
+
+| Call | connectrpc 0.13 | connectrpc 0.14 |
+|---|---|---|
+| Connect unary | `post()`, bytes | `stream()`, bytes |
+| gRPC unary, server streaming | `stream()`, bytes of one envelope | `stream()`, bytes of one envelope |
+| Client streaming | `stream()`, iterator of envelopes | `stream()`, iterator of envelopes |
+
+The content type tells a bytes body that holds envelopes (`application/connect+*`, `application/grpc`, `application/grpc+*`) from a unary one. The first is signed over its first envelope as sent, the second whole; see [docs/STREAMING.md](../STREAMING.md#what-is-signed). The bytes do not tell them apart: those of `DoubleValue(1.0)` (`09 00 00 00 00 00 00 f0 3f`) also read as an envelope with an empty payload and more data after it.
 
 ---
 

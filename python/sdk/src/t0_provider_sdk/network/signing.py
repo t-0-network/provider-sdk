@@ -1,12 +1,13 @@
 """Signing HTTP transport wrappers for pyqwest Client and SyncClient.
 
 These wrappers add T-0 Network signature headers to outgoing requests before
-delegating to the underlying pyqwest client. ConnectRPC uses exactly three methods
-on the client: get(), post(), and stream(); get() is refused.
+delegating to the underlying pyqwest client. ConnectRPC uses at most three methods
+on the client: get(), post(), and stream(); a GET is refused.
 
-post() carries Connect unary calls and is signed over its whole body. stream() carries every
-streaming call and every gRPC call (unary included) as envelopes, one per chunk, and is signed over
-its first envelope as sent. See docs/STREAMING.md.
+The content type decides what is signed, not the method called: enveloped requests (Connect streaming
+and every gRPC call, unary included) over their first envelope as sent, a Connect unary request over
+its whole body. connectrpc 0.13 sends a Connect unary call through post(), 0.14 through stream(), which
+carries every other call in both. See docs/STREAMING.md.
 """
 
 from __future__ import annotations
@@ -66,7 +67,7 @@ def _sign_request(
     4. signature, public_key = sign(digest)
     5. Set X-Public-Key, X-Signature, X-Signature-Timestamp headers
 
-    body is what the signature covers: the whole body of post(), or the first envelope of stream().
+    body is what the signature covers: the whole body, or an enveloped request's first envelope.
     """
     timestamp_ms = _timestamp_ms()
     timestamp_bytes = struct.pack("<Q", timestamp_ms)
@@ -98,6 +99,14 @@ def _check_signer_output(result: object) -> tuple[bytes, bytes]:
     if not isinstance(public_key, bytes | bytearray) or len(public_key) != 65 or public_key[0] != 0x04:
         raise ValueError(SIGNER_PUBLIC_KEY_INVALID)
     return signature, public_key
+
+
+def _is_enveloped(headers: pyqwest.Headers | None) -> bool:
+    """Whether the body is a sequence of envelopes, of which only the first is signed. The same content
+    types as in the Go and Node SDKs."""
+    content_type = headers.get("content-type") if headers is not None else None
+    media_type = (content_type or "").partition(";")[0].strip().lower()
+    return media_type == "application/grpc" or media_type.startswith(("application/connect+", "application/grpc+"))
 
 
 def _broken_first_message() -> ConnectError:
@@ -134,9 +143,9 @@ _BYTES = (bytes, bytearray, memoryview)
 
 
 def _pre_framed(body: bytes | bytearray | memoryview | None) -> list[bytes]:
-    """A body given whole, cut after its first envelope so that the same reader checks and signs that
-    envelope as it does for an iterator. The rest follows unchanged; a body that ends inside its first
-    envelope stays one chunk, which the reader refuses."""
+    """An enveloped body given whole, cut after its first envelope so that the same reader checks and
+    signs that envelope as it does for an iterator. The rest follows unchanged; a body that ends inside
+    its first envelope stays one chunk, which the reader refuses."""
     body = bytes(body or b"")
     if not body:
         return []
@@ -257,12 +266,18 @@ class SigningClient:
         headers: pyqwest.Headers | None = None,
         content: bytes | AsyncIterable[bytes] | None = None,
     ) -> AbstractAsyncContextManager[pyqwest.Response]:
-        """content: envelopes, one per chunk, as connectrpc passes them; or a pre-framed body as bytes;
-        or None for an empty stream."""
+        """content: envelopes, one per chunk; or a body given whole, as bytes or None for an empty one,
+        which is signed over its first envelope or whole, as its content type says."""
         if method.upper() == "GET":
             raise _get_unsupported()
-        source = _chunks(content) if content is None or isinstance(content, _BYTES) else aiter(content)
-        return self._stream_signing_first_envelope(method, url, headers, source)
+        if content is not None and not isinstance(content, _BYTES):
+            # Envelopes whatever the content type: a first chunk that is not one fails the call.
+            return self._stream_signing_first_envelope(method, url, headers, aiter(content))
+        if _is_enveloped(headers):
+            return self._stream_signing_first_envelope(method, url, headers, _chunks(content))
+        body = bytes(content or b"")
+        headers = _sign_request(self._sign_fn, body, headers)
+        return self._inner.stream(method, url, headers=headers, content=body)
 
     # The body is read when the context is entered, which connectrpc does inside its call timeout.
 
@@ -334,8 +349,15 @@ class SigningSyncClient:
         """content as for SigningClient.stream."""
         if method.upper() == "GET":
             raise _get_unsupported()
-        source = iter(_pre_framed(content)) if content is None or isinstance(content, _BYTES) else iter(content)
-        return self._stream_signing_first_envelope(method, url, headers, source, timeout)
+        if content is not None and not isinstance(content, _BYTES):
+            return self._stream_signing_first_envelope(method, url, headers, iter(content), timeout)
+        if _is_enveloped(headers):
+            return self._stream_signing_first_envelope(method, url, headers, iter(_pre_framed(content)), timeout)
+        started = time.monotonic()
+        body = bytes(content or b"")
+        headers = _sign_request(self._sign_fn, body, headers)
+        timeout = _remaining_timeout(timeout, started, "request signing")
+        return self._inner.stream(method, url, headers=headers, content=body, timeout=timeout)
 
     @contextmanager
     def _stream_signing_first_envelope(

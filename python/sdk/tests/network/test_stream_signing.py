@@ -1,6 +1,7 @@
-"""Tests for the streaming paths of the signing transport.
+"""Tests for stream() of the signing transport, which carries every streaming call, every gRPC call
+and, from connectrpc 0.14 on, every Connect unary call.
 
-The fake pyqwest clients read the request body the way pyqwest does and close it at the end.
+The fake pyqwest clients read an iterator body the way pyqwest does and close it at the end.
 """
 
 from __future__ import annotations
@@ -28,6 +29,15 @@ URL = "http://example.test/test.v1.StreamTest/ClientStream"
 
 CONNECT_STREAM = "application/connect+proto"
 GRPC = "application/grpc+proto"
+# The same content type rule as in the Go and Node SDKs.
+ENVELOPED_TYPES = [
+    CONNECT_STREAM,
+    "application/connect+json",
+    "application/grpc",
+    GRPC,
+    "Application/Connect+Proto; charset=utf-8",
+]
+WHOLE_BODY_TYPES = ["application/proto", "application/json", "Application/JSON; charset=utf-8", None]
 
 
 def _envelope(payload: bytes) -> bytes:
@@ -38,9 +48,17 @@ ENV1 = _envelope(b"message-1")
 ENV2 = _envelope(b"message-2")
 ENV3 = _envelope(b"message-3")
 
+WHOLE_BODIES = {
+    "protobuf": b"\x0a\x05hello",
+    # Bytes 1-4 read as an envelope's length end inside the body: only its start would be signed.
+    "DoubleValue(1.0)": bytes.fromhex("09000000000000f03f"),
+    "two envelopes": ENV1 + ENV2,
+    "empty": b"",
+}
 
-def _headers(content_type: str) -> pyqwest.Headers:
-    return pyqwest.Headers({"Content-Type": content_type})
+
+def _headers(content_type: str | None) -> pyqwest.Headers | None:
+    return None if content_type is None else pyqwest.Headers({"Content-Type": content_type})
 
 
 def _assert_signed_over(headers: pyqwest.Headers, signed: bytes) -> None:
@@ -63,6 +81,10 @@ class _FakeClient:
     async def stream(self, method, url, headers=None, content=None):
         self.events.append("request sent")
         self.headers, self.content = headers, content
+        if isinstance(content, bytes):
+            self.body = content
+            yield "response"
+            return
         chunks = []
         try:
             if self.read_body:
@@ -94,6 +116,10 @@ class _FakeSyncClient:
     def stream(self, method, url, headers=None, content=None, timeout=None):
         self.events.append("request sent")
         self.headers, self.content, self.timeout = headers, content, timeout
+        if isinstance(content, bytes):
+            self.body = content
+            yield "response"
+            return
         chunks = []
         try:
             if self.read_body:
@@ -121,18 +147,18 @@ async def _agen(*chunks: bytes):
         yield chunk
 
 
-async def _send(fake: _FakeClient, content_type: str, content) -> None:
+async def _send(fake: _FakeClient, content_type: str | None, content) -> None:
     async with _async_client(fake).stream("POST", URL, headers=_headers(content_type), content=content) as resp:
         assert resp == "response"
 
 
-def _send_sync(fake: _FakeSyncClient, content_type: str, content, timeout: float | None = None) -> None:
+def _send_sync(fake: _FakeSyncClient, content_type: str | None, content, timeout: float | None = None) -> None:
     client = _sync_client(fake)
     with client.stream("POST", URL, headers=_headers(content_type), content=content, timeout=timeout) as resp:
         assert resp == "response"
 
 
-@pytest.mark.parametrize("operation", ["post", "stream"])
+@pytest.mark.parametrize("operation", ["post", "stream", "stream of a whole body"])
 @pytest.mark.parametrize("timeout", [1.0, None])
 @pytest.mark.parametrize("signing_time", [0.25, 1.25])
 def test_sync_timeout_includes_signing(monkeypatch, operation, timeout, signing_time) -> None:
@@ -158,8 +184,9 @@ def test_sync_timeout_includes_signing(monkeypatch, operation, timeout, signing_
     client._inner = fake  # type: ignore[assignment]
 
     def send():
-        if operation == "stream":
-            with client.stream("POST", URL, content=source(), timeout=timeout) as response:
+        if operation != "post":
+            content = source() if operation == "stream" else b"\x0a\x05hello"
+            with client.stream("POST", URL, content=content, timeout=timeout) as response:
                 assert response == "response"
         else:
             assert client.post(URL, content=ENV1, timeout=timeout) == "response"
@@ -293,19 +320,30 @@ class TestSigningClientStream:
         _assert_signed_over(fake.headers, ENV1)
         assert fake.body == ENV1 + ENV2
 
-    async def test_bytes_body_is_signed_over_its_first_envelope(self) -> None:
-        """A pre-framed body given whole, and no headers: the signature covers its first envelope as
-        sent, and the body goes out unchanged."""
+    @pytest.mark.parametrize("content_type", ENVELOPED_TYPES)
+    async def test_enveloped_bytes_body_is_signed_over_its_first_envelope(self, content_type: str) -> None:
+        """A pre-framed body given whole: the signature covers its first envelope as sent, and the body
+        goes out unchanged."""
         fake = _FakeClient()
-        async with _async_client(fake).stream("POST", URL, content=ENV1 + ENV2):
-            pass
+        await _send(fake, content_type, ENV1 + ENV2)
 
         _assert_signed_over(fake.headers, ENV1)
         assert fake.body == ENV1 + ENV2
 
-    async def test_no_content_is_an_empty_stream(self) -> None:
+    @pytest.mark.parametrize("body", WHOLE_BODIES.values(), ids=WHOLE_BODIES.keys())
+    @pytest.mark.parametrize("content_type", WHOLE_BODY_TYPES)
+    async def test_any_other_bytes_body_is_signed_whole(self, content_type: str | None, body: bytes) -> None:
+        """A Connect unary call: the body stays bytes, so that it goes out with its Content-Length."""
         fake = _FakeClient()
-        async with _async_client(fake).stream("POST", URL):
+        await _send(fake, content_type, body)
+
+        _assert_signed_over(fake.headers, body)
+        assert fake.content == body
+
+    @pytest.mark.parametrize("content_type", [CONNECT_STREAM, "application/proto"])
+    async def test_no_content_is_an_empty_body(self, content_type: str) -> None:
+        fake = _FakeClient()
+        async with _async_client(fake).stream("POST", URL, headers=_headers(content_type)):
             pass
 
         _assert_signed_over(fake.headers, b"")
@@ -330,8 +368,7 @@ class TestSigningClientStream:
     async def test_bytes_body_ending_inside_its_first_envelope_is_refused(self) -> None:
         fake = _FakeClient()
         with pytest.raises(ConnectError) as exc:
-            async with _async_client(fake).stream("POST", URL, content=ENV1[:-1]):
-                pass
+            await _send(fake, CONNECT_STREAM, ENV1[:-1])
         assert exc.value.code == Code.INVALID_ARGUMENT
         assert fake.events == [], "nothing is sent"
 
@@ -470,17 +507,27 @@ class TestSigningSyncClientStream:
         _assert_signed_over(fake.headers, ENV1)
         assert fake.body == ENV1 + ENV2
 
-    def test_bytes_body_is_signed_over_its_first_envelope(self) -> None:
+    @pytest.mark.parametrize("content_type", ENVELOPED_TYPES)
+    def test_enveloped_bytes_body_is_signed_over_its_first_envelope(self, content_type: str) -> None:
         fake = _FakeSyncClient()
-        with _sync_client(fake).stream("POST", URL, content=ENV1 + ENV2):
-            pass
+        _send_sync(fake, content_type, ENV1 + ENV2)
 
         _assert_signed_over(fake.headers, ENV1)
         assert fake.body == ENV1 + ENV2
 
-    def test_no_content_is_an_empty_stream(self) -> None:
+    @pytest.mark.parametrize("body", WHOLE_BODIES.values(), ids=WHOLE_BODIES.keys())
+    @pytest.mark.parametrize("content_type", WHOLE_BODY_TYPES)
+    def test_any_other_bytes_body_is_signed_whole(self, content_type: str | None, body: bytes) -> None:
         fake = _FakeSyncClient()
-        with _sync_client(fake).stream("POST", URL):
+        _send_sync(fake, content_type, body)
+
+        _assert_signed_over(fake.headers, body)
+        assert fake.content == body
+
+    @pytest.mark.parametrize("content_type", [CONNECT_STREAM, "application/proto"])
+    def test_no_content_is_an_empty_body(self, content_type: str) -> None:
+        fake = _FakeSyncClient()
+        with _sync_client(fake).stream("POST", URL, headers=_headers(content_type)):
             pass
 
         _assert_signed_over(fake.headers, b"")
@@ -503,7 +550,7 @@ class TestSigningSyncClientStream:
 
     def test_bytes_body_ending_inside_its_first_envelope_is_refused(self) -> None:
         fake = _FakeSyncClient()
-        with pytest.raises(ConnectError) as exc, _sync_client(fake).stream("POST", URL, content=ENV1[:-1]):
-            pass
+        with pytest.raises(ConnectError) as exc:
+            _send_sync(fake, CONNECT_STREAM, ENV1[:-1])
         assert exc.value.code == Code.INVALID_ARGUMENT
         assert fake.events == [], "nothing is sent"
