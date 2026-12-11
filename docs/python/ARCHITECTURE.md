@@ -167,7 +167,7 @@ Message byte layout:
 
 > **CRITICAL INVARIANT:** The body bytes used for signing and verification MUST be the exact bytes from the HTTP request. Re-encoding a deserialized Protobuf message produces different bytes and will cause signature verification to fail.
 
-**Streaming RPCs and gRPC:** a request that goes through `stream()` (Connect streams and every gRPC call) is signed over its **first envelope** only, exactly as sent (flags ‖ uint32be length ‖ payload); a Connect unary request (`post()`) is signed over its whole body. See [docs/STREAMING.md](../STREAMING.md#what-is-signed).
+**Streaming RPCs and gRPC:** a Connect stream (`application/connect+*`) or a gRPC call (`application/grpc`, `application/grpc+*`) is signed over its **first envelope** only, exactly as sent (flags ‖ uint32be length ‖ payload); a Connect unary request is signed over its whole body. See [docs/STREAMING.md](../STREAMING.md#what-is-signed).
 
 #### 2.1.2 Digest Computation
 
@@ -399,7 +399,7 @@ The two phases communicate through `contextvars.ContextVar`, which is request-sc
 
 ### 3.4 Client-Side: Signing Transport
 
-On the client side, the SDK wraps the HTTP client to inject signature headers before each outgoing request. ConnectRPC Python calls exactly three methods on its HTTP client: `get()`, `post()`, and `stream()`. The signing wrapper signs `post()` and `stream()`, adds the headers, and delegates to the real HTTP client; `get()` is refused, since a GET has no body to sign.
+On the client side, the SDK wraps the HTTP client to inject signature headers before each outgoing request. ConnectRPC Python calls at most three methods on its HTTP client: `get()`, `post()`, and `stream()`. The signing wrapper signs `post()` and `stream()`, adds the headers, and delegates to the real HTTP client; a GET is refused in `get()` and `stream()`, since it has no body to sign.
 
 ```mermaid
 sequenceDiagram
@@ -410,13 +410,13 @@ sequenceDiagram
     participant Net as T-0 Network
 
     App->>CC: RPC call (e.g., update_quote)
-    CC->>SC: post(url, headers, content)
+    CC->>SC: stream("POST", url, headers, content)<br/>(connectrpc 0.13: post)
     SC->>SC: timestamp_ms = current time
     SC->>SC: timestamp_bytes = LE_u64(timestamp_ms)
     SC->>SC: digest = Keccak256(body ∥ timestamp_bytes)
     SC->>SC: signature, pub_key = sign(digest)
     SC->>SC: Add X-Public-Key, X-Signature,<br/>X-Signature-Timestamp headers
-    SC->>PQ: post(url, signed_headers, content)
+    SC->>PQ: the same method, with signed_headers
     PQ->>Net: HTTP POST
     Net-->>PQ: HTTP Response
     PQ-->>SC: Response
@@ -424,7 +424,9 @@ sequenceDiagram
     CC-->>App: Deserialized response
 ```
 
-**Streaming requests:** ConnectRPC hands `stream()` an iterator of envelopes, one per message. The wrapper signs the first envelope as soon as it is available, sends at once and forwards the rest unbuffered; see [docs/STREAMING.md](../STREAMING.md#when-the-request-is-sent).
+**Unary requests:** the diagram shows a Connect unary call. connectrpc 0.14 sends it through `stream()` and 0.13 through `post()`, with the whole body as bytes in both. The wrapper signs the whole body, so the signature and the request are the same on both versions.
+
+**Streaming requests:** ConnectRPC hands `stream()` an iterator of envelopes, one per message, for a client-streaming call, and the bytes of one envelope for a server-streaming or gRPC unary call. The content type tells these bytes from a Connect unary body. The wrapper signs the first envelope as soon as it is available, sends at once and forwards the rest unbuffered; see [docs/STREAMING.md](../STREAMING.md#when-the-request-is-sent).
 
 **Wrapper pattern (not subclass):** the wrapper holds the real client and delegates to it. ConnectRPC calls only `get()`, `post()` and `stream()`, so the wrapper covers everything it uses and nothing else of `pyqwest.Client` leaks through.
 
@@ -657,7 +659,7 @@ class SigningClient:
     def stream(self, method, url, headers=None, content=None) -> AbstractAsyncContextManager[Response]: ...
 ```
 
-**`SigningSyncClient`** is the synchronous equivalent wrapping `pyqwest.SyncClient`. `stream()` takes the envelopes connectrpc passes (one per chunk), a pre-framed body as bytes, or no content (an empty stream), and in each case signs the first envelope as sent.
+**`SigningSyncClient`** is the synchronous equivalent wrapping `pyqwest.SyncClient`. `stream()` takes an iterator of envelopes (one per chunk) and signs the first one as sent. It also takes a whole body as bytes, or no content for an empty body. The content type then says what is signed: the first envelope for `application/connect+*`, `application/grpc` and `application/grpc+*`, and the whole body for anything else.
 
 Both classes share the signing logic via the `_sign_request()` helper, which takes the bytes the signature covers:
 
@@ -667,7 +669,7 @@ Both classes share the signing logic via the `_sign_request()` helper, which tak
 4. `signature, pub_key = sign_fn(digest)`
 5. Set headers: `X-Public-Key = "0x" + pub_key.hex()`, `X-Signature = "0x" + signature.hex()`, `X-Signature-Timestamp = str(timestamp_ms)`
 
-What `body` is: the whole body of `post()`, or the first envelope of `stream()` exactly as sent; see [docs/STREAMING.md](../STREAMING.md#what-is-signed).
+What `body` is: the whole body of a Connect unary call, or the first envelope of a Connect stream or gRPC call exactly as sent; see [docs/STREAMING.md](../STREAMING.md#what-is-signed).
 
 #### 4.3.2 `client.py` -- Generic Client Factory
 

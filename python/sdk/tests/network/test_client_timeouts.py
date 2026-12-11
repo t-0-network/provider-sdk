@@ -77,8 +77,9 @@ class _SyncClient(ConnectClientSync):
         return self.execute_server_stream(request=request, method=SERVER_STREAM, timeout_ms=timeout_ms)
 
 
-class _SentError(Exception):
-    pass
+class _SentError(ConnectionError):
+    """Every connectrpc version maps a connection error to UNAVAILABLE. From 0.14 on, an exception that
+    is not an I/O error is INTERNAL."""
 
 
 def _timeout_header(headers) -> str | None:
