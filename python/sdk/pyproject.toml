@@ -13,7 +13,7 @@ dependencies = [
     "connectrpc>=0.13.0",
     # connectrpc's HTTP client. Requires cancellation to abort a streaming upload rather than
     # finish it normally after a partial body, as well as disabling signed-request redirects.
-    "pyqwest>=0.11.0",
+    "pyqwest>=0.15.0",
     "protobuf>=7.34.1",
     # Keccak-256, and secp256k1 ECDSA from 4.4. 4.6 refuses the point at infinity as a public key
     # (GH#968): 4.4 and 4.5 accept `04` and 64 zero bytes, for which a signature can be forged.

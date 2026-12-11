@@ -32,7 +32,7 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
     "mypy>=2.4.1",
-    "uvicorn>=0.54.0",
+    "uvicorn>=0.55.0",
     "waitress>=3.0.2",
     # Serves the ASGI app over h2c in the cross tests, so the shared server cases run over gRPC too.
     "hypercorn>=0.18.0",
