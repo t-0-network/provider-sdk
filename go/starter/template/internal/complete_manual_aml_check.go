@@ -14,8 +14,8 @@ import (
 // Pay-Out Provider role — Step 2.6 (optional).
 // Call this if your PayOut handler returned manual_aml_check instead of accepted
 // (see internal/handler/payment.go) and you have finished the AML check out-of-band.
-// On approval the response carries the updated pay-out amounts and quote ids —
-// proceed with the payout using those. On rejection do not proceed with the payout.
+// Pay out only after an Approved response, at the amounts it carries. An approval can
+// still get Rejected: the payment failed and must not be paid out.
 func CompleteManualAmlCheck(
 	ctx context.Context,
 	networkClient paymentconnect.NetworkServiceClient,
@@ -38,14 +38,13 @@ func CompleteManualAmlCheck(
 
 	switch r := response.Msg.Result.(type) {
 	case *payment.CompleteManualAmlCheckResponse_Approved_:
-		// Pay-in provider approved the updated quotes — proceed with the payout using
-		// the updated amounts, then report the outcome via FinalizePayout.
+		// Pay out at the amounts in this response, then report the outcome via FinalizePayout.
 		log.Printf("Manual AML check approved for payment %d: pay-out amount %v, settlement amount %v, quote id %d, client quote id %s\n",
 			paymentId, r.Approved.GetPayOutAmount(), r.Approved.GetSettlementAmount(),
 			r.Approved.GetPayOutQuoteId(), r.Approved.GetPayOutClientQuoteId())
 	case *payment.CompleteManualAmlCheckResponse_Rejected_:
-		// Pay-in provider rejected the updated quotes — do NOT proceed with the payout.
-		log.Printf("Updated quotes rejected for payment %d, do not proceed with the payout\n", paymentId)
+		// The payment failed, even if you approved it — do NOT pay out. The reason tells why.
+		log.Printf("Payment %d failed, do not pay out: %s\n", paymentId, r.Rejected.GetReason())
 	default:
 		log.Println("Unknown response type")
 	}

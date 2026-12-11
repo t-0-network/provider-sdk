@@ -23,7 +23,7 @@ public static class ConfirmFundsReceived
                 ConfirmationCode = confirmationCode,
                 PaymentMethod = PaymentMethodType.Sepa,
                 TransactionReference = transactionReference,
-                // optional: if your provider has multiple legal entities, set OriginatorProviderLegalEntityId
+                // optional: if your provider has multiple legal entities, set LegalEntityId
             });
 
             switch (response.ResultCase)

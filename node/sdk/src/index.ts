@@ -14,6 +14,7 @@ export type {Client, HandlerContext} from "@connectrpc/connect";
 export * from './common/gen/tzero/v1/common/common_pb.js'
 export * from './common/gen/tzero/v1/common/payment_method_pb.js'
 export * from './common/gen/tzero/v1/common/payment_attribute_pb.js'
+export * from './common/gen/tzero/v1/common/payment_purpose_pb.js'
 export * from './common/gen/tzero/v1/payment/provider_pb.js'
 export * from './common/gen/tzero/v1/payment/network_pb.js'
 export * as KycSharing from './kyc_sharing/index.js'

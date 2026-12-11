@@ -28,7 +28,7 @@ public class PaymentHandler(
         // optional: if this payment needs a manual AML check on your side, respond with
         // ManualAmlCheck here, before making the payout, and report the outcome later via
         // CompleteManualAmlCheck (see Services/CompleteManualAmlCheck.cs). Do not finalize on
-        // this path — the payout only proceeds once the check is approved.
+        // this path — pay out only after that call answers Approved.
         // return new PayoutResponse { ManualAmlCheck = new PayoutResponse.Types.ManualAmlCheck() };
 
         // TODO: FinalizePayout should be called when your system completes the payout
@@ -55,7 +55,7 @@ public class PaymentHandler(
             throw;
         }
 
-        // optional: if your provider has multiple legal entities, set BeneficiaryProviderLegalEntityId
+        // optional: if your provider has multiple legal entities, set LegalEntityId
         // Validate.Check(...) checks the response against its buf.validate rules here, in your own
         // code, so you can catch a failure and turn it into a domain error (e.g. PayoutResponse.Failed).
         // Uncaught, it reaches the network as the SDK's own check would: Internal "response validation

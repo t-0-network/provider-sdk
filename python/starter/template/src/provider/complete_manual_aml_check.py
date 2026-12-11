@@ -2,9 +2,9 @@
 
 Pay-Out Provider role — Step 2.6 (optional). If your pay_out handler returned
 manual_aml_check instead of accepted (see handler/payment.py), run your AML
-check out-of-band and report the outcome with this call. On approval the
-response carries updated amounts and quote ids re-approved by the pay-in
-provider; on rejection the payout must not proceed.
+check out-of-band and report the outcome with this call. Pay out only after an
+approved response, at the amounts it carries. An approval can still get
+rejected: the payment failed and must not be paid out.
 """
 
 from __future__ import annotations
@@ -32,8 +32,7 @@ async def complete_manual_aml_check(
         )
 
         if response.HasField("approved"):
-            # Pay-in provider approved the updated quotes — proceed with the payout using
-            # the updated amounts, then report the outcome via finalize_payout.
+            # Pay out at the amounts in this response, then report the outcome via finalize_payout.
             logger.info(
                 "Manual AML check approved for payment %d: pay_out_amount=%s settlement_amount=%s "
                 "pay_out_quote_id=%d pay_out_client_quote_id=%s",
@@ -44,8 +43,8 @@ async def complete_manual_aml_check(
                 response.approved.pay_out_client_quote_id,
             )
         elif response.HasField("rejected"):
-            # Pay-in provider rejected the updated quotes — do NOT proceed with the payout.
-            logger.info("Updated quotes rejected for payment %d, do not proceed with the payout", payment_id)
+            # The payment failed, even if you approved it — do NOT pay out. The reason tells why.
+            logger.info("Payment %d failed, do not pay out: %s", payment_id, str(response.rejected).strip())
         else:
             logger.info("Unknown response type")
     except Exception as e:

@@ -11,9 +11,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>If your payOut handler returned manual_aml_check instead of accepted (see
  * handler/PaymentHandler.java), run your AML check out-of-band and report the
- * outcome with this call. On approval the response carries the updated amounts
- * and quote ids (re-approved by the pay-in provider via the "last look"); on
- * rejection the payout must not proceed.
+ * outcome with this call. Pay out only after an Approved response, at the amounts
+ * it carries. An approval can still get Rejected: the payment failed and must not
+ * be paid out.
  */
 public class CompleteManualAmlCheck {
 
@@ -34,16 +34,15 @@ public class CompleteManualAmlCheck {
 
             switch (response.getResultCase()) {
                 case APPROVED -> {
-                    // Pay-in provider approved the updated quotes — proceed with the payout using
-                    // the updated amounts, then report the outcome via finalizePayout.
+                    // Pay out at the amounts in this response, then report the outcome via finalizePayout.
                     CompleteManualAmlCheckResponse.Approved approved = response.getApproved();
                     log.info("Manual AML check approved for payment {}: payOutAmount={}, settlementAmount={}, quoteId={}, clientQuoteId={}",
                             paymentId, approved.getPayOutAmount(), approved.getSettlementAmount(),
                             approved.getPayOutQuoteId(), approved.getPayOutClientQuoteId());
                 }
                 case REJECTED ->
-                        // Pay-in provider rejected the updated quotes — do NOT proceed with the payout.
-                        log.warn("Updated quotes rejected for payment {}, do not proceed with the payout", paymentId);
+                        // The payment failed, even if you approved it — do NOT pay out. The reason tells why.
+                        log.warn("Payment {} failed, do not pay out: {}", paymentId, response.getRejected().getReason());
                 default -> log.warn("Unknown result type for payment {}", paymentId);
             }
         } catch (RuntimeException e) {

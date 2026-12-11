@@ -47,7 +47,7 @@ class ProviderServiceSyncImplementation:
         # optional: if this payout requires a manual AML check on your side, return
         # PayoutResponse(manual_aml_check=PayoutResponse.ManualAmlCheck()) here, before making the
         # payout, and report the check outcome later via complete_manual_aml_check.py. Do not
-        # finalize on this path — the payout only proceeds once the check is approved.
+        # finalize on this path — pay out only after that call answers approved.
 
         # TODO: FinalizePayout should be called when your system notifies
         # that payout has been made successfully
@@ -68,7 +68,7 @@ class ProviderServiceSyncImplementation:
             logger.error("Error finalizing payout: %s", e)
             raise
 
-        # optional: if your provider has multiple legal entities, set beneficiary_provider_legal_entity_id
+        # optional: if your provider has multiple legal entities, set legal_entity_id
         return validate(PayoutResponse(accepted=PayoutResponse.Accepted()))
 
     def update_limit(self, request: UpdateLimitRequest, ctx: RequestContext) -> UpdateLimitResponse:

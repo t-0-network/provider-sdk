@@ -32,7 +32,7 @@ public class ConfirmFundsReceived {
                             .setPaymentMethod(PaymentMethodType.PAYMENT_METHOD_TYPE_SEPA)
                             .setTransactionReference(transactionReference)
                             // optional: if your provider has multiple legal entities,
-                            // set setOriginatorProviderLegalEntityId()
+                            // set setLegalEntityId()
                             .build());
 
             switch (response.getResultCase()) {

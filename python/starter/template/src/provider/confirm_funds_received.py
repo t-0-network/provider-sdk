@@ -30,8 +30,7 @@ async def confirm_funds_received(
                 confirmation_code=confirmation_code,
                 payment_method=PAYMENT_METHOD_TYPE_SEPA,
                 transaction_reference=transaction_reference,
-                # optional: if your provider has multiple legal entities, set
-                # originator_provider_legal_entity_id
+                # optional: if your provider has multiple legal entities, set legal_entity_id
             ),
         )
 

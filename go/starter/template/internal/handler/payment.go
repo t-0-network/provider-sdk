@@ -40,8 +40,8 @@ func (s *ProviderServiceImplementation) PayOut(ctx context.Context, req *connect
 
 	// optional: if this payout requires a manual AML check on your side, return ManualAmlCheck here,
 	// before making the payout, and report the check outcome later via CompleteManualAmlCheck
-	// (see internal/complete_manual_aml_check.go). Do not finalize on this path — the payout only
-	// proceeds once the check is approved.
+	// (see internal/complete_manual_aml_check.go). Do not finalize on this path — pay out only
+	// after that call answers Approved.
 	// return connect.NewResponse(&payment.PayoutResponse{
 	// 	Result: &payment.PayoutResponse_ManualAmlCheck_{
 	// 		ManualAmlCheck: &payment.PayoutResponse_ManualAmlCheck{},
@@ -66,7 +66,7 @@ func (s *ProviderServiceImplementation) PayOut(ctx context.Context, req *connect
 		log.Printf("Error finalizing payout: %s\n", err.Error())
 		return nil, err
 	}
-	// optional: if your provider has multiple legal entities, set BeneficiaryProviderLegalEntityId
+	// optional: if your provider has multiple legal entities, set LegalEntityId
 	//
 	// provider.Validate runs the same protovalidate rules the SDK's response
 	// interceptor enforces, but here in the handler so the failure surfaces
