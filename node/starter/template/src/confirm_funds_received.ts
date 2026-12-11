@@ -16,7 +16,7 @@ export default async function confirmFundsReceived(
       confirmationCode,
       paymentMethod: PaymentMethodType.SEPA,
       transactionReference,
-      // optional: if your provider has multiple legal entities, set originatorProviderLegalEntityId
+      // optional: if your provider has multiple legal entities, set legalEntityId
     })
 
     switch (response.result.case) {

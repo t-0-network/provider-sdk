@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 import pytest
@@ -76,7 +77,8 @@ class _SentError(Exception):
 
 
 class _RecordingClient:
-    """Stands in for pyqwest.Client: records the request headers, then fails the call."""
+    """Stands in for pyqwest.Client: records the request headers, then fails the call. connectrpc 0.13
+    sends a Connect unary call through post(), 0.14 through stream()."""
 
     def __init__(self) -> None:
         self.headers = None
@@ -84,6 +86,12 @@ class _RecordingClient:
     async def post(self, url, headers=None, content=None):
         self.headers = headers
         raise _SentError
+
+    @asynccontextmanager
+    async def stream(self, method, url, headers=None, content=None):
+        self.headers = headers
+        raise _SentError
+        yield
 
 
 class _RecordingSyncClient:
@@ -93,6 +101,12 @@ class _RecordingSyncClient:
     def post(self, url, headers=None, content=None, timeout=None):
         self.headers = headers
         raise _SentError
+
+    @contextmanager
+    def stream(self, method, url, headers=None, content=None, timeout=None):
+        self.headers = headers
+        raise _SentError
+        yield
 
 
 def _failing_signer(digest: bytes) -> tuple[bytes, bytes]:

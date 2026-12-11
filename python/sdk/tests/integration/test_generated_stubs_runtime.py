@@ -53,7 +53,7 @@ class _EchoProviderService:
 
     async def pay_out(self, request: provider_pb2.PayoutRequest, ctx: Any) -> provider_pb2.PayoutResponse:
         return provider_pb2.PayoutResponse(
-            beneficiary_provider_legal_entity_id=request.payment_id,
+            legal_entity_id=request.payment_id,
             accepted=provider_pb2.PayoutResponse.Accepted(),
         )
 
@@ -116,7 +116,7 @@ async def test_generated_client_round_trips_through_generated_server():
 
         response = await client.pay_out(request)
 
-        assert response.beneficiary_provider_legal_entity_id == 4242
+        assert response.legal_entity_id == 4242
         assert response.HasField("accepted")
         # The codec output must be the plain google.protobuf serialization: the
         # signing transport hashes the body it is handed, so a codec that

@@ -2865,8 +2865,12 @@ type PaymentDetails_Cnaps struct {
 	Beneficiary isPaymentDetails_Cnaps_Beneficiary `protobuf_oneof:"beneficiary"`
 	// Payment reference/description (optional)
 	PaymentReference string `protobuf:"bytes,70,opt,name=payment_reference,json=paymentReference,proto3" json:"payment_reference,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Mainland China person in whose name the payment's balance-of-payments declaration is filed. Which party
+	// that person must represent is the payout provider's rule; a payout provider that needs a declarant refuses
+	// a payout without one.
+	Declarant     *PaymentDetails_Cnaps_Declarant `protobuf:"bytes,80,opt,name=declarant,proto3,oneof" json:"declarant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PaymentDetails_Cnaps) Reset() {
@@ -2957,6 +2961,13 @@ func (x *PaymentDetails_Cnaps) GetPaymentReference() string {
 		return x.PaymentReference
 	}
 	return ""
+}
+
+func (x *PaymentDetails_Cnaps) GetDeclarant() *PaymentDetails_Cnaps_Declarant {
+	if x != nil {
+		return x.Declarant
+	}
+	return nil
 }
 
 type isPaymentDetails_Cnaps_Beneficiary interface {
@@ -4761,6 +4772,69 @@ func (x *PaymentDetails_Cnaps_Person) GetIdNumber() string {
 	return ""
 }
 
+type PaymentDetails_Cnaps_Declarant struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Full name
+	Name string `protobuf:"bytes,10,opt,name=name,proto3" json:"name,omitempty"`
+	// ID number - 17 digits followed by a digit or X
+	IdNumber string `protobuf:"bytes,20,opt,name=id_number,json=idNumber,proto3" json:"id_number,omitempty"`
+	// Mobile number: digits, spaces, dashes and brackets, with an optional leading +
+	Mobile        string `protobuf:"bytes,30,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PaymentDetails_Cnaps_Declarant) Reset() {
+	*x = PaymentDetails_Cnaps_Declarant{}
+	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaymentDetails_Cnaps_Declarant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaymentDetails_Cnaps_Declarant) ProtoMessage() {}
+
+func (x *PaymentDetails_Cnaps_Declarant) ProtoReflect() protoreflect.Message {
+	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaymentDetails_Cnaps_Declarant.ProtoReflect.Descriptor instead.
+func (*PaymentDetails_Cnaps_Declarant) Descriptor() ([]byte, []int) {
+	return file_tzero_v1_common_payment_method_proto_rawDescGZIP(), []int{0, 14, 2}
+}
+
+func (x *PaymentDetails_Cnaps_Declarant) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PaymentDetails_Cnaps_Declarant) GetIdNumber() string {
+	if x != nil {
+		return x.IdNumber
+	}
+	return ""
+}
+
+func (x *PaymentDetails_Cnaps_Declarant) GetMobile() string {
+	if x != nil {
+		return x.Mobile
+	}
+	return ""
+}
+
 type PaymentDetails_Fast_Proxy struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// KOLAS proxy type - determines the format of value.
@@ -4777,7 +4851,7 @@ type PaymentDetails_Fast_Proxy struct {
 
 func (x *PaymentDetails_Fast_Proxy) Reset() {
 	*x = PaymentDetails_Fast_Proxy{}
-	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[40]
+	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4789,7 +4863,7 @@ func (x *PaymentDetails_Fast_Proxy) String() string {
 func (*PaymentDetails_Fast_Proxy) ProtoMessage() {}
 
 func (x *PaymentDetails_Fast_Proxy) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[40]
+	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4831,7 +4905,7 @@ type PaymentDetails_IndonesianBankTransfer_Account struct {
 
 func (x *PaymentDetails_IndonesianBankTransfer_Account) Reset() {
 	*x = PaymentDetails_IndonesianBankTransfer_Account{}
-	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[41]
+	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4843,7 +4917,7 @@ func (x *PaymentDetails_IndonesianBankTransfer_Account) String() string {
 func (*PaymentDetails_IndonesianBankTransfer_Account) ProtoMessage() {}
 
 func (x *PaymentDetails_IndonesianBankTransfer_Account) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[41]
+	mi := &file_tzero_v1_common_payment_method_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4894,7 +4968,7 @@ var File_tzero_v1_common_payment_method_proto protoreflect.FileDescriptor
 
 const file_tzero_v1_common_payment_method_proto_rawDesc = "" +
 	"\n" +
-	"$tzero/v1/common/payment_method.proto\x12\x0ftzero.v1.common\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/descriptor.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfb\x83\x01\n" +
+	"$tzero/v1/common/payment_method.proto\x12\x0ftzero.v1.common\x1a\x1bbuf/validate/validate.proto\x1a google/protobuf/descriptor.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfb\x85\x01\n" +
 	"\x0ePaymentDetails\x12:\n" +
 	"\x04sepa\x18\n" +
 	" \x01(\v2$.tzero.v1.common.PaymentDetails.SepaH\x00R\x04sepa\x12=\n" +
@@ -5114,7 +5188,7 @@ const file_tzero_v1_common_payment_method_proto_rawDesc = "" +
 	"\x13_beneficiary_tax_idB\x14\n" +
 	"\x12_payment_referenceB\n" +
 	"\n" +
-	"\b_br_code\x1a\xf5\x04\n" +
+	"\b_br_code\x1a\xf5\x06\n" +
 	"\x05Cnaps\x12?\n" +
 	"\x0eaccount_number\x18\n" +
 	" \x01(\tB\x18\xbaH\x15r\x13\x10\x06\x18\x192\r^[0-9]{6,25}$R\raccountNumber\x125\n" +
@@ -5126,14 +5200,23 @@ const file_tzero_v1_common_payment_method_proto_rawDesc = "" +
 	"\xbaH\ar\x05\x10\x01\x18\x8c\x01R\x0fbeneficiaryName\x12L\n" +
 	"\bbusiness\x182 \x01(\v2..tzero.v1.common.PaymentDetails.Cnaps.BusinessH\x00R\bbusiness\x12F\n" +
 	"\x06person\x18< \x01(\v2,.tzero.v1.common.PaymentDetails.Cnaps.PersonH\x00R\x06person\x125\n" +
-	"\x11payment_reference\x18F \x01(\tB\b\xbaH\x05r\x03\x18\x8c\x01R\x10paymentReference\x1aL\n" +
+	"\x11payment_reference\x18F \x01(\tB\b\xbaH\x05r\x03\x18\x8c\x01R\x10paymentReference\x12R\n" +
+	"\tdeclarant\x18P \x01(\v2/.tzero.v1.common.PaymentDetails.Cnaps.DeclarantH\x01R\tdeclarant\x88\x01\x01\x1aL\n" +
 	"\bBusiness\x12@\n" +
 	"\x0elicense_number\x18\n" +
 	" \x01(\tB\x19\xbaH\x16r\x14\x10\x12\x18\x122\x0e^[0-9A-Z]{18}$R\rlicenseNumber\x1aC\n" +
 	"\x06Person\x129\n" +
 	"\tid_number\x18\n" +
-	" \x01(\tB\x1c\xbaH\x19r\x17\x10\x12\x18\x122\x11^[0-9]{17}[0-9X]$R\bidNumber:\x05\x88\xa6\x1d\xaa\x01B\x14\n" +
-	"\vbeneficiary\x12\x05\xbaH\x02\b\x01\x1a\xf8\x01\n" +
+	" \x01(\tB\x1c\xbaH\x19r\x17\x10\x12\x18\x122\x11^[0-9]{17}[0-9X]$R\bidNumber\x1a\x9b\x01\n" +
+	"\tDeclarant\x12\x1e\n" +
+	"\x04name\x18\n" +
+	" \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x8c\x01R\x04name\x128\n" +
+	"\tid_number\x18\x14 \x01(\tB\x1b\xbaH\x18r\x162\x11^[0-9]{17}[0-9X]$\x98\x01\x12R\bidNumber\x124\n" +
+	"\x06mobile\x18\x1e \x01(\tB\x1c\xbaH\x19r\x17\x10\x01\x18\x142\x11^\\+?[0-9\\s\\-()]+$R\x06mobile:\x05\x88\xa6\x1d\xaa\x01B\x14\n" +
+	"\vbeneficiary\x12\x05\xbaH\x02\b\x01B\f\n" +
+	"\n" +
+	"_declarant\x1a\xf8\x01\n" +
 	"\x03Nip\x12;\n" +
 	"\tbank_code\x18\n" +
 	" \x01(\tB\x1e\xbaH\x1br\x19\x10\x01\x18\n" +
@@ -5430,7 +5513,7 @@ func file_tzero_v1_common_payment_method_proto_rawDescGZIP() []byte {
 }
 
 var file_tzero_v1_common_payment_method_proto_enumTypes = make([]protoimpl.EnumInfo, 16)
-var file_tzero_v1_common_payment_method_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_tzero_v1_common_payment_method_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_tzero_v1_common_payment_method_proto_goTypes = []any{
 	(PaymentMethodType)(0),                                          // 0: tzero.v1.common.PaymentMethodType
 	(PaymentDetails_AfricanMobileMoney_Network)(0),                  // 1: tzero.v1.common.PaymentDetails.AfricanMobileMoney.Network
@@ -5488,10 +5571,11 @@ var file_tzero_v1_common_payment_method_proto_goTypes = []any{
 	(*PaymentDetails_Swift_IntermediaryBank)(nil),                   // 53: tzero.v1.common.PaymentDetails.Swift.IntermediaryBank
 	(*PaymentDetails_Cnaps_Business)(nil),                           // 54: tzero.v1.common.PaymentDetails.Cnaps.Business
 	(*PaymentDetails_Cnaps_Person)(nil),                             // 55: tzero.v1.common.PaymentDetails.Cnaps.Person
-	(*PaymentDetails_Fast_Proxy)(nil),                               // 56: tzero.v1.common.PaymentDetails.Fast.Proxy
-	(*PaymentDetails_IndonesianBankTransfer_Account)(nil),           // 57: tzero.v1.common.PaymentDetails.IndonesianBankTransfer.Account
-	(*timestamppb.Timestamp)(nil),                                   // 58: google.protobuf.Timestamp
-	(*descriptorpb.MessageOptions)(nil),                             // 59: google.protobuf.MessageOptions
+	(*PaymentDetails_Cnaps_Declarant)(nil),                          // 56: tzero.v1.common.PaymentDetails.Cnaps.Declarant
+	(*PaymentDetails_Fast_Proxy)(nil),                               // 57: tzero.v1.common.PaymentDetails.Fast.Proxy
+	(*PaymentDetails_IndonesianBankTransfer_Account)(nil),           // 58: tzero.v1.common.PaymentDetails.IndonesianBankTransfer.Account
+	(*timestamppb.Timestamp)(nil),                                   // 59: google.protobuf.Timestamp
+	(*descriptorpb.MessageOptions)(nil),                             // 60: google.protobuf.MessageOptions
 }
 var file_tzero_v1_common_payment_method_proto_depIdxs = []int32{
 	17, // 0: tzero.v1.common.PaymentDetails.sepa:type_name -> tzero.v1.common.PaymentDetails.Sepa
@@ -5536,28 +5620,29 @@ var file_tzero_v1_common_payment_method_proto_depIdxs = []int32{
 	3,  // 39: tzero.v1.common.PaymentDetails.Ach.account_type:type_name -> tzero.v1.common.PaymentDetails.Ach.AchAccountType
 	4,  // 40: tzero.v1.common.PaymentDetails.PakistanMobileWallet.wallet_provider:type_name -> tzero.v1.common.PaymentDetails.PakistanMobileWallet.PakistanWalletProvider
 	5,  // 41: tzero.v1.common.PaymentDetails.Pix.key_type:type_name -> tzero.v1.common.PaymentDetails.Pix.KeyType
-	58, // 42: tzero.v1.common.PaymentDetails.Pix.br_code_expires_at:type_name -> google.protobuf.Timestamp
+	59, // 42: tzero.v1.common.PaymentDetails.Pix.br_code_expires_at:type_name -> google.protobuf.Timestamp
 	54, // 43: tzero.v1.common.PaymentDetails.Cnaps.business:type_name -> tzero.v1.common.PaymentDetails.Cnaps.Business
 	55, // 44: tzero.v1.common.PaymentDetails.Cnaps.person:type_name -> tzero.v1.common.PaymentDetails.Cnaps.Person
-	6,  // 45: tzero.v1.common.PaymentDetails.Rtp.account_type:type_name -> tzero.v1.common.PaymentDetails.Rtp.RtpAccountType
-	7,  // 46: tzero.v1.common.PaymentDetails.ChileanBankTransfer.account_type:type_name -> tzero.v1.common.PaymentDetails.ChileanBankTransfer.AccountType
-	8,  // 47: tzero.v1.common.PaymentDetails.PeruBankTransfer.document_type:type_name -> tzero.v1.common.PaymentDetails.PeruBankTransfer.DocumentType
-	9,  // 48: tzero.v1.common.PaymentDetails.PeruBankTransfer.account_type:type_name -> tzero.v1.common.PaymentDetails.PeruBankTransfer.AccountType
-	10, // 49: tzero.v1.common.PaymentDetails.ColombianAch.document_type:type_name -> tzero.v1.common.PaymentDetails.ColombianAch.DocumentType
-	11, // 50: tzero.v1.common.PaymentDetails.ColombianAch.account_type:type_name -> tzero.v1.common.PaymentDetails.ColombianAch.AccountType
-	12, // 51: tzero.v1.common.PaymentDetails.ColombianBreb.document_type:type_name -> tzero.v1.common.PaymentDetails.ColombianBreb.DocumentType
-	13, // 52: tzero.v1.common.PaymentDetails.ColombianBreb.account_type:type_name -> tzero.v1.common.PaymentDetails.ColombianBreb.AccountType
-	56, // 53: tzero.v1.common.PaymentDetails.Fast.proxy:type_name -> tzero.v1.common.PaymentDetails.Fast.Proxy
-	15, // 54: tzero.v1.common.PaymentDetails.PromptPay.proxy_type:type_name -> tzero.v1.common.PaymentDetails.PromptPay.ProxyType
-	57, // 55: tzero.v1.common.PaymentDetails.IndonesianBankTransfer.account:type_name -> tzero.v1.common.PaymentDetails.IndonesianBankTransfer.Account
-	14, // 56: tzero.v1.common.PaymentDetails.Fast.Proxy.proxy_type:type_name -> tzero.v1.common.PaymentDetails.Fast.Proxy.ProxyType
-	59, // 57: tzero.v1.common.payment_method_type:extendee -> google.protobuf.MessageOptions
-	0,  // 58: tzero.v1.common.payment_method_type:type_name -> tzero.v1.common.PaymentMethodType
-	59, // [59:59] is the sub-list for method output_type
-	59, // [59:59] is the sub-list for method input_type
-	58, // [58:59] is the sub-list for extension type_name
-	57, // [57:58] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	56, // 45: tzero.v1.common.PaymentDetails.Cnaps.declarant:type_name -> tzero.v1.common.PaymentDetails.Cnaps.Declarant
+	6,  // 46: tzero.v1.common.PaymentDetails.Rtp.account_type:type_name -> tzero.v1.common.PaymentDetails.Rtp.RtpAccountType
+	7,  // 47: tzero.v1.common.PaymentDetails.ChileanBankTransfer.account_type:type_name -> tzero.v1.common.PaymentDetails.ChileanBankTransfer.AccountType
+	8,  // 48: tzero.v1.common.PaymentDetails.PeruBankTransfer.document_type:type_name -> tzero.v1.common.PaymentDetails.PeruBankTransfer.DocumentType
+	9,  // 49: tzero.v1.common.PaymentDetails.PeruBankTransfer.account_type:type_name -> tzero.v1.common.PaymentDetails.PeruBankTransfer.AccountType
+	10, // 50: tzero.v1.common.PaymentDetails.ColombianAch.document_type:type_name -> tzero.v1.common.PaymentDetails.ColombianAch.DocumentType
+	11, // 51: tzero.v1.common.PaymentDetails.ColombianAch.account_type:type_name -> tzero.v1.common.PaymentDetails.ColombianAch.AccountType
+	12, // 52: tzero.v1.common.PaymentDetails.ColombianBreb.document_type:type_name -> tzero.v1.common.PaymentDetails.ColombianBreb.DocumentType
+	13, // 53: tzero.v1.common.PaymentDetails.ColombianBreb.account_type:type_name -> tzero.v1.common.PaymentDetails.ColombianBreb.AccountType
+	57, // 54: tzero.v1.common.PaymentDetails.Fast.proxy:type_name -> tzero.v1.common.PaymentDetails.Fast.Proxy
+	15, // 55: tzero.v1.common.PaymentDetails.PromptPay.proxy_type:type_name -> tzero.v1.common.PaymentDetails.PromptPay.ProxyType
+	58, // 56: tzero.v1.common.PaymentDetails.IndonesianBankTransfer.account:type_name -> tzero.v1.common.PaymentDetails.IndonesianBankTransfer.Account
+	14, // 57: tzero.v1.common.PaymentDetails.Fast.Proxy.proxy_type:type_name -> tzero.v1.common.PaymentDetails.Fast.Proxy.ProxyType
+	60, // 58: tzero.v1.common.payment_method_type:extendee -> google.protobuf.MessageOptions
+	0,  // 59: tzero.v1.common.payment_method_type:type_name -> tzero.v1.common.PaymentMethodType
+	60, // [60:60] is the sub-list for method output_type
+	60, // [60:60] is the sub-list for method input_type
+	59, // [59:60] is the sub-list for extension type_name
+	58, // [58:59] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_tzero_v1_common_payment_method_proto_init() }
@@ -5642,7 +5727,7 @@ func file_tzero_v1_common_payment_method_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tzero_v1_common_payment_method_proto_rawDesc), len(file_tzero_v1_common_payment_method_proto_rawDesc)),
 			NumEnums:      16,
-			NumMessages:   42,
+			NumMessages:   43,
 			NumExtensions: 1,
 			NumServices:   0,
 		},

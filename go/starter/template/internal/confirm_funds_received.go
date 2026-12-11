@@ -28,7 +28,7 @@ func ConfirmFundsReceived(
 		ConfirmationCode:     confirmationCode,
 		PaymentMethod:        common.PaymentMethodType_PAYMENT_METHOD_TYPE_SEPA,
 		TransactionReference: transactionReference,
-		// optional: if your provider has multiple legal entities, set OriginatorProviderLegalEntityId
+		// optional: if your provider has multiple legal entities, set LegalEntityId
 	}))
 	if err != nil {
 		log.Printf("Error confirming funds received: %s\n", err.Error())

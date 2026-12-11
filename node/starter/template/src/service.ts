@@ -33,8 +33,8 @@ const CreateProviderService = (networkClient: Client<typeof NetworkService>) => 
 
             // optional: if this payout needs a manual AML check on your side, return manualAmlCheck
             // here, before making the payout, and report the result later via
-            // ./complete_manual_aml_check.ts. Do not finalize on this path — the payout only
-            // proceeds once the check is approved.
+            // ./complete_manual_aml_check.ts. Do not finalize on this path — pay out only
+            // after that call answers approved.
             // return create(PayoutResponseSchema, { result: { case: "manualAmlCheck", value: {} } })
 
             // TODO: finalizePayout should be called when your system completes (or fails) the payout
@@ -56,7 +56,7 @@ const CreateProviderService = (networkClient: Client<typeof NetworkService>) => 
                     }
                 }).catch((err) => console.error(`finalizePayout failed for ${req.paymentId}: ${err instanceof Error ? err.message : String(err)}`))
             }, 2000);
-            // optional: if your provider has multiple legal entities, set beneficiaryProviderLegalEntityId
+            // optional: if your provider has multiple legal entities, set legalEntityId
             // `validate(...)` checks the response against buf.validate rules and surfaces
             // any violation here, in your own code, instead of as an opaque Code.Internal
             // from the SDK's safety-net interceptor. Catch it to map invalid output into

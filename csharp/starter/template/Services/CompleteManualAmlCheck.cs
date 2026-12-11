@@ -23,13 +23,12 @@ public static class CompleteManualAmlCheck
             switch (response.ResultCase)
             {
                 case CompleteManualAmlCheckResponse.ResultOneofCase.Approved:
-                    // Pay-in provider approved the updated quotes — proceed with the payout using
-                    // the updated amounts, then report the outcome via FinalizePayout.
+                    // Pay out at the amounts in this response, then report the outcome via FinalizePayout.
                     Console.WriteLine($"Manual AML check approved for payment {paymentId}: payOutAmount={response.Approved.PayOutAmount}, settlementAmount={response.Approved.SettlementAmount}, quoteId={response.Approved.PayOutQuoteId}, clientQuoteId={response.Approved.PayOutClientQuoteId}");
                     break;
                 case CompleteManualAmlCheckResponse.ResultOneofCase.Rejected:
-                    // Pay-in provider rejected the updated quotes — do NOT proceed with the payout.
-                    Console.WriteLine($"Updated quotes rejected for payment {paymentId}, do not proceed with the payout");
+                    // The payment failed, even if you approved it — do NOT pay out. The reason tells why.
+                    Console.WriteLine($"Payment {paymentId} failed, do not pay out: {response.Rejected.Reason}");
                     break;
                 default:
                     Console.WriteLine($"Unknown result type for payment {paymentId}");

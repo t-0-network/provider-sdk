@@ -21,7 +21,7 @@ public class ValidateTests
     // Two violations: the legal entity id must be greater than 0, the details at most 1024 characters.
     private static PayoutResponse TwoViolations() => new()
     {
-        BeneficiaryProviderLegalEntityId = 0,
+        LegalEntityId = 0,
         Failed = new PayoutResponse.Types.Failed { Details = new string('x', 1025) },
     };
 
@@ -45,7 +45,7 @@ public class ValidateTests
         var violations = new Validator().Validate(TwoViolations(), failFast: false).Violations;
         Assert.Equal(2, violations.Count);
         var expected = "response validation failed: "
-            + $"beneficiary_provider_legal_entity_id: {violations.Single(v => v.Field.GetPath() == "beneficiary_provider_legal_entity_id").Message}; "
+            + $"legal_entity_id: {violations.Single(v => v.Field.GetPath() == "legal_entity_id").Message}; "
             + $"failed.details: {violations.Single(v => v.Field.GetPath() == "failed.details").Message}";
 
         var ex = Assert.Throws<RpcException>(() => Validate.Check(TwoViolations()));

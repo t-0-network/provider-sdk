@@ -1,4 +1,4 @@
-import {type Client, NetworkService} from "@t-0/provider-sdk";
+import {type Client, CompleteManualAmlCheckResponse_Rejected_Reason, NetworkService} from "@t-0/provider-sdk";
 import {decimalToString} from "./lib.js";
 
 export default async function completeManualAmlCheck(
@@ -19,17 +19,18 @@ export default async function completeManualAmlCheck(
     switch (response.result.case) {
       case 'approved': {
         const approved = response.result.value;
-        // Pay-in provider approved the updated quotes — proceed with the payout using
-        // the updated amounts, then report the outcome via finalizePayout.
+        // Pay out at the amounts in this response, then report the outcome via finalizePayout.
         const payOutAmount = approved.payOutAmount === undefined ? "not provided" : decimalToString(approved.payOutAmount);
         const settlementAmount = approved.settlementAmount === undefined ? "not provided" : decimalToString(approved.settlementAmount);
         console.log(`Manual AML check approved for payment ${paymentId}: quoteId=${approved.payOutQuoteId}, clientQuoteId=${approved.payOutClientQuoteId}, payOutAmount=${payOutAmount}, settlementAmount=${settlementAmount}`)
         break;
       }
-      case 'rejected':
-        // Pay-in provider rejected the updated quotes — do NOT proceed with the payout.
-        console.log(`Updated quotes rejected for payment ${paymentId}, do not proceed with the payout`)
+      case 'rejected': {
+        // The payment failed, even if you approved it — do NOT pay out. The reason tells why.
+        const reason = response.result.value.reason;
+        console.log(`Payment ${paymentId} failed, do not pay out: ${CompleteManualAmlCheckResponse_Rejected_Reason[reason] ?? reason}`)
         break;
+      }
       default:
         console.error("unexpected result type")
     }

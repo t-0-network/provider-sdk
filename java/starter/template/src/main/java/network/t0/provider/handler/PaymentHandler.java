@@ -68,8 +68,8 @@ public class PaymentHandler extends ProviderServiceGrpc.ProviderServiceImplBase 
         // optional: if this payout needs a manual AML check on your side, respond with
         // setManualAmlCheck(PayoutResponse.ManualAmlCheck.newBuilder().build()) here, before making
         // the payout, and report the outcome later via CompleteManualAmlCheck.complete(...)
-        // (see internal/CompleteManualAmlCheck.java). Do not finalize on this path — the payout
-        // only proceeds once the check is approved.
+        // (see internal/CompleteManualAmlCheck.java). Do not finalize on this path — pay out
+        // only after that call answers Approved.
 
         // TODO: Implement your payout logic here
         // 1. Validate the payout request
@@ -77,7 +77,7 @@ public class PaymentHandler extends ProviderServiceGrpc.ProviderServiceImplBase 
         // 3. Return the appropriate response
 
         // Example: Accept the payout
-        // optional: if your provider has multiple legal entities, set setBeneficiaryProviderLegalEntityId()
+        // optional: if your provider has multiple legal entities, set setLegalEntityId()
         PayoutResponse response = PayoutResponse.newBuilder()
                 .setAccepted(PayoutResponse.Accepted.newBuilder().build())
                 .build();
@@ -113,11 +113,10 @@ public class PaymentHandler extends ProviderServiceGrpc.ProviderServiceImplBase 
         log.info("Received updateLimit with {} limits", request.getLimitsCount());
 
         for (UpdateLimitRequest.Limit limit : request.getLimitsList()) {
-            log.debug("Limit update: counterpart_id={}, payout_limit={}, credit_limit={}, credit_usage={}",
+            log.debug("Limit update: counterpart_id={}, credit_from={}, credit_to={}",
                     limit.getCounterpartId(),
-                    limit.getPayoutLimit(),
-                    limit.getCreditLimit(),
-                    limit.getCreditUsage());
+                    limit.getCreditFrom(),
+                    limit.getCreditTo());
         }
 
         responseObserver.onNext(UpdateLimitResponse.newBuilder().build());
