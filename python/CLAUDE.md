@@ -196,7 +196,7 @@ DEFAULT_MAX_BODY_SIZE, TIMESTAMP_WINDOW_MS  # new_asgi_app / new_wsgi_app take m
 ## Documentation
 
 Docs live in the top-level [`docs/python/`](../docs/python/) directory:
-- [`ARCHITECTURE.md`](../docs/python/ARCHITECTURE.md) — comprehensive architecture guide
+- [`ARCHITECTURE.md`](../docs/python/ARCHITECTURE.md) — how the server verifies and the client signs, and why
 - [`PITFALLS.md`](../docs/python/PITFALLS.md) — critical gotchas and lessons learned
 - [`docs/STREAMING.md`](../docs/STREAMING.md) — the streaming rules shared by all SDKs
 

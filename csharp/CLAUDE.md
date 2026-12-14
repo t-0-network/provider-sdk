@@ -95,7 +95,8 @@ Versions: `sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`.
 
 | Go | C# |
 |----|----|
-| `crypto.Sign()` | `Signer.Sign()` |
+| `crypto.NewSignerFromHex()` | `Signer.FromHex()` |
+| `crypto.SignFn` | `SignFn` |
 | `crypto.VerifySignature()` | `SignatureVerifier.Verify()` |
 | `network.NewServiceClient()` | `NetworkClient.Create()` |
 | `network.SigningTransport` | `SigningDelegatingHandler` |
