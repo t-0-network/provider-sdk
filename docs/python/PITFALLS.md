@@ -348,7 +348,7 @@ async def replay():
 | Want | Don't Use | Use Instead | Why |
 |------|-----------|-------------|-----|
 | Keccak256 | `pysha3`, `hashlib.sha3_256` | `pycryptodome` (`Crypto.Hash.keccak`) | py3.13 compat, correct padding |
-| ConnectRPC | `connectrpc<0.14.0` | `connectrpc>=0.14.0` | The stubs are generated with protoc-gen-connectrpc 0.14, and the floor is that version. They target the `google.protobuf` compat codec introduced in v0.11 and pass `stream_type` to `MethodInfo`, which 0.13 requires; older runtimes reject them, and older stubs fail to import on 0.13 |
+| ConnectRPC | `connectrpc<0.14.0` | `connectrpc>=0.14.0` | The floor is the version the stubs are generated with (protoc-gen-connectrpc 0.14). The stubs target the `google.protobuf` compat codec introduced in v0.11 and pass `stream_type` to `MethodInfo`, so runtimes before 0.13 reject them, and stubs from an older plugin fail to import on 0.13 or newer |
 | protovalidate | `protovalidate<2.1` | `protovalidate>=2.1` | 2.0 imports `FieldOptions` from `protobuf.wkt`, which protobuf-py 0.7 no longer re-exports, so it fails to import |
 | buf.validate stubs | the `protovalidate` package (ships no stubs), BSR index | `include_imports: true` on the Python plugins in `buf.gen.yaml`, generated under `api/` | Self-contained, no external index |
 | Async subprocess | `subprocess.run()` | `asyncio.create_subprocess_exec()` | Non-blocking in event loop |
