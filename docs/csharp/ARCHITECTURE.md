@@ -6,45 +6,17 @@ The C# SDK provides tools for building T-0 Network payment providers on ASP.NET 
 
 ## Project Structure
 
-```
-csharp/
-├── sdk/T0.ProviderSdk/              # Core SDK library
-│   ├── Crypto/                       # Signing, verification, hashing
-│   │   ├── SignFn.cs                 # Custom signer delegate: digest → (signature, public key)
-│   │   ├── Signer.cs                 # secp256k1 ECDSA implementation (converts to SignFn)
-│   │   ├── ISignatureVerifier.cs     # Interface for verification
-│   │   ├── DefaultSignatureVerifier.cs
-│   │   ├── SignatureVerifier.cs      # Static verification methods
-│   │   ├── Keccak256.cs              # Keccak-256 hashing
-│   │   └── SignResult.cs             # Immutable signing result
-│   ├── Network/                      # Client-side (outbound calls)
-│   │   ├── NetworkClient.cs          # Factory for auto-signing gRPC clients
-│   │   ├── NetworkClientOptions.cs   # Client configuration (BaseUrl, Timeout, StreamTimeout)
-│   │   ├── DefaultDeadlineInterceptor.cs # Default deadline per method and call type (internal)
-│   │   ├── SigningDelegatingHandler.cs # HTTP message signing
-│   │   └── FirstFrameThenPipeContent.cs # Sends the signed first envelope, then pipes the rest
-│   ├── Provider/                     # Server-side (incoming requests)
-│   │   ├── SignatureVerificationMiddleware.cs
-│   │   ├── ValidationInterceptor.cs  # Validates responses against buf.validate annotations
-│   │   ├── Validate.cs               # Validate.Check: a handler validates a response itself
-│   │   ├── HealthServiceImpl.cs      # grpc.health.v1 service
-│   │   └── ProviderServerOptions.cs
-│   ├── Common/
-│   │   ├── Headers.cs                # Header constants + timestamp encoding
-│   │   ├── HexUtils.cs               # Hex encoding/decoding
-│   │   ├── Messages.cs               # Every SDK-raised error text (checked against cross_test/test_vectors.json)
-│   │   └── ValidationUtils.cs        # Formats buf.validate violations
-│   ├── Api/                          # Generated protobuf + gRPC code
-│   │   ├── Tzero/V1/Payment/         # Payment service definitions
-│   │   ├── Tzero/V1/PaymentIntent/   # PaymentIntent service definitions
-│   │   ├── Tzero/V1/Common/          # Shared types
-│   │   └── Ivms101/V1/              # IVMS-101 compliance types
-│   ├── T0Config.cs                   # Typed configuration (the starter's Config.FromEnvironment fills it)
-│   └── T0ProviderServer.cs           # Server builder
-├── sdk/T0.ProviderSdk.Tests/         # Unit tests
-└── starter/template/                 # Starter template (scaffolded by the unified CLI): Config.cs reads the
-                                      # environment; Services/QuotePublisherService.cs publishes quotes
-```
+| Path in `csharp/sdk/T0.ProviderSdk/` | Responsibility |
+|------|----------------|
+| `Crypto/` | Keccak-256, secp256k1 ECDSA signing and verification, the `SignFn` delegate |
+| `Network/` | The client factory, the signing `DelegatingHandler` and the default deadlines |
+| `Provider/` | The signature verification middleware, response validation and the health service |
+| `Common/` | Header names, hex helpers and every SDK-raised error text (checked against `cross_test/test_vectors.json`) |
+| `KycSharing/` | Helpers that upload and download KYC files |
+| `Api/` | Code generated from the root `proto/`, not committed |
+| `T0ProviderServer.cs`, `T0Config.cs` | The server builder and the typed configuration |
+
+The unit tests are in `csharp/sdk/T0.ProviderSdk.Tests/`, and the starter template is in `csharp/starter/template/`.
 
 ## Key Design Decisions
 
@@ -79,7 +51,7 @@ Uses a two-phase build pattern because ASP.NET Core requires service registratio
 
 ### Pluggable Crypto
 
-The client takes a `SignFn` delegate, digest → (signature, 65-byte uncompressed public key), so a test or an external key store needs no real key. `Signer` converts to it, and `ISignatureVerifier` can be replaced for server tests:
+The client takes a `SignFn` delegate, digest → (signature, 65-byte uncompressed public key), so a test or an external key store needs no real key. `Signer` converts to it:
 
 ```csharp
 // Production
@@ -89,7 +61,7 @@ SignFn signer = Signer.FromHex(privateKey);
 SignFn signer = digest => (fakeSignature, fakePublicKey);
 ```
 
-The v1.2 `ISigner` interface still works, as an obsolete compatibility path: `Signer` implements it, every factory has an `ISigner` overload, and the server registers it for dependency injection. New code uses `SignFn`.
+The obsolete `ISigner` interface still works as a compatibility path: `Signer` implements it, every factory has an `ISigner` overload, and the server registers it for dependency injection. New code uses `SignFn`.
 
 Before a request is sent, the client checks the output: the signature is 64 or 65 bytes, then the key is 65 bytes uncompressed. A failure, or a signer that throws, fails the call with Internal "signing the request failed: <cause>", and nothing is sent ([rule S7](../CROSS_SDK_RULES.md#signing)).
 
@@ -111,21 +83,6 @@ headers = {
 - **Canonical**: `s` forced to lower half of curve order
 - **Server rules** (timestamp window, key, framing, body limit, error codes): [`CROSS_SDK_RULES.md`](../CROSS_SDK_RULES.md)
 
-## Go SDK Mapping
-
-| Go SDK | C# SDK |
-|--------|--------|
-| `crypto.Sign()` | `Signer.Sign()` |
-| `crypto.VerifySignature()` | `SignatureVerifier.Verify()` |
-| `crypto.Keccak256()` | `Keccak256.Hash()` |
-| `network.NewServiceClient()` | `NetworkClient.Create()` |
-| `network.SigningTransport` | `SigningDelegatingHandler` |
-| `provider.NewHttpHandler()` | `T0ProviderServer` |
-| `provider.StartServer()` | `T0ProviderServer.RunAsync()` |
-| `provider.Handler()` | `T0ProviderServer.MapService<T>()` |
-
 ## Dependencies
 
-BouncyCastle.Cryptography (secp256k1, ECDSA, Keccak-256), Google.Protobuf, Grpc.AspNetCore (server) and Grpc.Net.Client (client). Versions: [`T0.ProviderSdk.csproj`](../../csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj).
-
-Target: .NET 10.0
+BouncyCastle.Cryptography does secp256k1, ECDSA and Keccak-256. The target framework, the other package references and every version are in [`T0.ProviderSdk.csproj`](../../csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj).

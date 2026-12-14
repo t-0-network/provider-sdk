@@ -3,15 +3,8 @@
 ## Test vectors
 
 `test_vectors.json` is the shared fixture for the request signature. Every SDK reads it, so
-a change here is a change every language has to agree with:
-
-| SDK | Test |
-|---|---|
-| Go | `go/crypto/cross_test.go` |
-| Node | `node/sdk/test/crypto.test.ts` |
-| Java | `java/sdk/src/test/java/network/t0/sdk/crypto/CrossVectorTest.java` |
-| Python | `python/sdk/tests/crypto/test_cross_vectors.py` |
-| C# | `csharp/sdk/T0.ProviderSdk.Tests/Crypto/CrossTestVectors.cs` |
+a change here is a change every language has to agree with. The tests are listed in
+[`docs/CROSS_LANGUAGE_TESTING.md`](../docs/CROSS_LANGUAGE_TESTING.md#test-vectors).
 
 Hex values carry no `0x` prefix, except the `input` of the `*_parsing` sections, which is
 given exactly as a caller would pass it. Signatures are 64 bytes (`r || s`) unless a case
@@ -19,11 +12,7 @@ appends a recovery byte.
 
 ### The scheme
 
-```
-digest    = keccak256(body || uint64le(timestamp_ms))
-signature = secp256k1 ECDSA over that 32-byte digest — RFC 6979 deterministic k
-            (HMAC-SHA256), low-S
-```
+The scheme is rules S1 and S6 in [`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md#signing).
 
 Deterministic `k` is what lets a fixture name exact signature bytes: the same key and
 digest give the same `r` and `s` in every library, so a vector can be an equality
@@ -49,6 +38,7 @@ assertion rather than a sign-then-verify round trip.
 | `server_cases` | a request to a provider server → the code and the message of its answer |
 | `client_cases` | a call an SDK client makes to `go_helper client-probe` → the code it must end with |
 | `messages`, `messages_scope` | every message an SDK raises itself, by name, and the SDKs that raise the ones not every SDK can |
+| `field_path_cases` | a violation's field path → its rendering in `response validation failed` (map keys quoted with JSON string escaping) |
 | `max_body_size_cases` | a configured max body size → the limit a server uses (0 or less keeps the default) |
 
 `body_hex` is the exact preimage: whatever the transport put in the body, before the
@@ -153,24 +143,14 @@ CI builds the helper automatically (each language's CI workflow sets up Go and b
 only). Like the provider service, it is built with `provider.Handler`, so the Go SDK's signature
 verification checks every request, as the T-0 Network does for streaming RPCs. Each SDK's streaming
 cross test calls it with hand-built methods on `google.protobuf.StringValue`; the helper builds its
-side the same way (`stream.go`).
+side the same way (`stream.go`). `serve` also serves `KycFileService` (`kyc_file.go`), which the KYC
+file cross tests call.
 
-For a streaming request the verifier, in order:
-
-1. checks the headers before it reads any of the body: present and well-formed, the timestamp
-   within ±60 s, `X-Public-Key` the network key, a signature of 64 or 65 bytes;
-2. reads exactly the first envelope and verifies the signature over it, prefix included, or, for
-   gRPC only, over its payload without the prefix, which is what a signer above the gRPC framer
-   (Java) covers. The codec does not matter: Connect JSON streams are signed the same way;
-3. hands the handler the whole body, first envelope included, as it arrives.
-
-A refused request fails with an RPC error whose message is the reason, and the handler never runs:
-
-| Reason | Code |
-|---|---|
-| a missing header; `X-Signature` not hex; a malformed `X-Signature-Timestamp`; `timestamp is outside the allowed time window` | `invalid_argument` |
-| `X-Public-Key` not the network key (`invalid public key`, `request signed with unknown public key`); a signature not 64 or 65 bytes (`invalid signature`); `signature verification failed`; `no first message`; `truncated first message` | `unauthenticated` |
-| a first message over the size limit (10 MiB) | `resource_exhausted` |
+The verifier follows rules V6, V9 and V10 in
+[`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md#receiving-calls-from-the-network-provider-servers).
+A refused request fails with the code and message in
+[Error codes and messages](../docs/CROSS_SDK_RULES.md#error-codes-and-messages), and the handler
+never runs.
 
 A streaming procedure called with a unary content type (`application/proto`) gets HTTP 415 from
 connect-go. Every reply to a verified request starts with the framing it was verified over,
@@ -212,7 +192,8 @@ SDK's own client.
 |---|---|---|---|---|
 | **Lang→Go** | ✅ Health | ✅ Health | ✅ Health | ✅ Health + PayOut |
 | **Lang→Go streaming** | ✅ Client + server stream | ✅ Client + server stream | ✅ Client + server stream | ✅ Client + server stream |
-| **Go→Lang** | ✅ Health (ASGI+WSGI) | ✅ Health | ✅ Health + PayOut | ✅ Health + PayOut |
+| **Go→Lang** | ✅ Health (ASGI+WSGI) + PayOut (ASGI) | ✅ Health | ✅ Health + PayOut | ✅ Health + PayOut |
+| **Lang→Go KYC files** | ✅ Upload + download (async + sync) | ✅ Upload + download | ✅ Upload + download | ✅ Upload + download |
 
 | Language pair | Test file | Protocol |
 |---|---|---|
@@ -221,7 +202,7 @@ SDK's own client.
 | Node ↔ Go | `node/sdk/test/cross_server.test.ts`; streaming: `cross_stream.test.ts` | Connect (streaming: binary and JSON) |
 | Java ↔ Go | `java/sdk/src/test/java/network/t0/sdk/integration/CrossServerTests.java` (incl. streaming) | gRPC |
 
-Each language also has crypto-level tests (`test_cross_signature.py` for Python) that use
-the `hash`, `sign`, `verify`, and `pubkey` commands.
+Python's `python/tests/cross_test/test_cross_signature.py` also calls the `hash`, `sign`, `verify`
+and `pubkey` commands; the other SDKs check the same against `test_vectors.json`.
 
 Full documentation: [`docs/CROSS_LANGUAGE_TESTING.md`](../docs/CROSS_LANGUAGE_TESTING.md).

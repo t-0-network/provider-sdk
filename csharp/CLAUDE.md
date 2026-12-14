@@ -9,10 +9,10 @@ Protobuf encoding is not canonical — re-encoding a deserialized message produc
 ```csharp
 // WRONG — re-encoded bytes will differ
 var msg = SomeMessage.Parser.ParseFrom(body);
-VerifySignature(msg.ToByteArray(), signature);
+SignatureVerifier.Verify(publicKey, Keccak256.Hash(msg.ToByteArray(), timestampBytes), signature);
 
 // CORRECT — use original wire bytes (middleware does this automatically)
-VerifySignature(rawBodyBytes, signature);
+SignatureVerifier.Verify(publicKey, Keccak256.Hash(rawBodyBytes, timestampBytes), signature);
 ```
 
 ## Build Commands
@@ -22,24 +22,11 @@ cd csharp/sdk/T0.ProviderSdk && dotnet build           # Build SDK
 cd csharp/sdk/T0.ProviderSdk.Tests && dotnet test       # Run tests
 ```
 
-`Api/` is generated, not committed. Run `scripts/buf-generate.sh` from the repository root before building; the Git hooks run it after every pull ([CONTRIBUTING.md, "Generated code"](../CONTRIBUTING.md#generated-code)).
+`Api/` is generated, not committed. Run `scripts/buf-generate.sh` from the repository root before building; the Git hooks run it after every checkout, pull and rebase ([CONTRIBUTING.md, "Generated code"](../CONTRIBUTING.md#generated-code)).
 
 ## Project Structure
 
-```
-csharp/
-├── sdk/T0.ProviderSdk/          # Core SDK library (NuGet: T0.ProviderSdk)
-│   ├── Crypto/                   # SignFn, Signer, ISigner (obsolete), ISignatureVerifier, Keccak256
-│   ├── Network/                  # NetworkClient, SigningDelegatingHandler
-│   ├── Provider/                 # SignatureVerificationMiddleware
-│   ├── Common/                   # Headers, HexUtils
-│   ├── Api/                      # Generated protobuf + gRPC code (not committed; scripts/buf-generate.sh)
-│   ├── T0Config.cs               # Typed config the server is built from
-│   └── T0ProviderServer.cs       # Server builder (wraps ASP.NET Core)
-├── sdk/T0.ProviderSdk.Tests/     # Unit tests (xUnit)
-└── starter/template/             # Starter template (scaffolded by the unified CLI); reads the
-                                  # environment (Config.cs) and publishes quotes (QuotePublisherService)
-```
+The folders of the SDK and what each holds: [`docs/csharp/ARCHITECTURE.md`, Project Structure](../docs/csharp/ARCHITECTURE.md#project-structure).
 
 ## Key Classes
 
@@ -47,7 +34,7 @@ csharp/
 - `T0ProviderServer` — Builder that wraps WebApplication + gRPC + signature middleware
 - `Signer` — secp256k1 ECDSA signing with RFC 6979; converts implicitly to `SignFn`
 - `SignFn` — the signer a client takes: digest → (signature, 65-byte uncompressed public key); a custom signer is one
-- `ISigner` — v1.2's signer interface, `[Obsolete]`: `Signer` implements it, the server registers it in DI, and each client factory and the `SigningDelegatingHandler` constructor has an obsolete overload taking it (`[OverloadResolutionPriority(-1)]`, so a `Signer` picks the `SignFn` one) that signs through a `SignFn` made from it
+- `ISigner` — the old signer interface, `[Obsolete]`: `Signer` implements it, the server registers it in DI, and each client factory and the `SigningDelegatingHandler` constructor has an obsolete overload taking it (`[OverloadResolutionPriority(-1)]`, so a `Signer` picks the `SignFn` one) that signs through a `SignFn` made from it
 - `SignatureVerifier` / `DefaultSignatureVerifier` (implements `ISignatureVerifier`) — Verification
 - `Keccak256` — Legacy Keccak-256 hashing (NOT NIST SHA-3)
 - `T0ProviderServer.MapService<THandler>()` — Maps the handler of any generated service and reports the service in health; `T0ProviderServer.Services` registers what handlers and hosted services take, such as the network clients
@@ -71,31 +58,18 @@ csharp/
 
 ## Signature Protocol
 
-```
-digest  = Keccak256(body_bytes || LE_uint64(timestamp_ms))
-headers = { X-Public-Key: "0x...", X-Signature: "0x...", X-Signature-Timestamp: "<ms>" }
-```
-
-- `body_bytes`: for enveloped content the first envelope only, prefix included (for a unary or server-streaming gRPC call that is the whole body); otherwise the whole body
-- Server (`SignatureVerificationMiddleware`): the key, timestamp, ±60 s window, gRPC framing, body limit and error codes follow [`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md), the same in every SDK
-- Signatures: `Signer` makes 65 bytes (r[32] + s[32] + v[1]); a custom signer may return 64 or 65 bytes, and a failing one fails the call with Internal "signing the request failed: <cause>"; verification accepts 64 and 65 bytes
-- Signing produces a low s (s ≤ n/2); verification accepts a high s and refuses an r or s of n or more
+Signing and verification follow the rules shared by every SDK: [`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md).
 
 ## Dependencies
 
-- **BouncyCastle.Cryptography** — secp256k1, ECDSA, Keccak-256
-- **Google.Protobuf** — Protobuf runtime
-- **Grpc.AspNetCore** — gRPC server
-- **Grpc.Net.Client** — gRPC client
-- **Target**: .NET 10.0
-
-Versions: `sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`.
+Packages, versions and the target framework: [`sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`](sdk/T0.ProviderSdk/T0.ProviderSdk.csproj).
 
 ## Go SDK Mapping
 
 | Go | C# |
 |----|----|
-| `crypto.Sign()` | `Signer.Sign()` |
+| `crypto.NewSignerFromHex()` | `Signer.FromHex()` |
+| `crypto.SignFn` | `SignFn` |
 | `crypto.VerifySignature()` | `SignatureVerifier.Verify()` |
 | `network.NewServiceClient()` | `NetworkClient.Create()` |
 | `network.SigningTransport` | `SigningDelegatingHandler` |
@@ -111,11 +85,11 @@ Template files live in `starter/template/` as a buildable standalone project usi
 
 **Test vectors:** `CrossTestVectors.cs` checks the C# crypto and `SigningDelegatingHandler` against the shared `cross_test/test_vectors.json`.
 
-**Server-to-server:** `CrossTest/CrossServerTests.cs` exercises health check round-trips (both directions), Go→C# PayOut, and C#→Go client and server streaming between C# and Go using the shared helper at `cross_test/go_helper/`. Build it first:
+**Server-to-server:** `CrossServerTests.cs`, `KycFileCrossServerTests.cs`, `ProbeTests.cs` and `ClientProbeTests.cs` in `CrossTest/` run C# against the shared Go helper at `cross_test/go_helper/` ([`docs/CROSS_LANGUAGE_TESTING.md`](../docs/CROSS_LANGUAGE_TESTING.md)). Build it first:
 
 ```bash
 cd ../cross_test/go_helper && go build -o go_helper . && cd ../../csharp
-dotnet test --filter "CrossServerTests"
+dotnet test --filter "FullyQualifiedName~CrossTest"
 ```
 
 CI builds the Go helper automatically. A test that needs it is marked `[GoHelperFact]` (`CrossTest/GoHelper.cs`): without the helper it is skipped, with the reason, outside CI, and fails in CI (`CI` set).

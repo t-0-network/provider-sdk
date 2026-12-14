@@ -37,8 +37,11 @@ my-provider/
 │   └── confirm_funds_received.py            # Phase 3A: confirm funds received
 ├── tests/                                   # Unit tests (uv run pytest)
 ├── Dockerfile                               # Docker configuration
+├── .dockerignore                            # Files left out of the Docker build
 ├── .env                                     # Environment variables (with generated keys)
 ├── .env.example                             # Example environment file
+├── .gitignore                               # Keeps .env, .venv/ and build output out of Git
+├── README.md                                # This file
 └── pyproject.toml                           # Project dependencies
 ```
 
@@ -73,19 +76,21 @@ python-dotenv reads `PYTHON_DOTENV_DISABLED`. Set it to `1`, `true`, `t`, `yes`,
 
 ### Phase 1: Quoting
 
-1. Open `.env` and copy the public key on the comment line under `# Your provider's public key`. Share it with the T-0 team to register your provider.
-2. Implement your quote publishing logic in `src/provider/publish_quotes.py`.
-3. Start the dev server (`uv run python -m provider.main`) and verify quotes are published.
-4. Confirm quote retrieval works by checking the `get_quote` task output.
+1. **Step 1.1** Start the dev server (`uv run python -m provider.main`) and verify quotes are published.
+2. **Step 1.2** Open `.env` and copy the public key on the comment line under `# Your provider's public key`. Share it with the T-0 team to register your provider.
+3. **Step 1.3** Implement your quote publishing logic in `src/provider/publish_quotes.py`.
+4. **Step 1.4** Confirm quote retrieval works by checking the `get_quote` task output.
 
 ### Phase 2: Payments
 
-1. Implement `update_payment` in `src/provider/handler/payment.py`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `pay_out` in `src/provider/handler/payment.py`.
-4. Wrap responses with `validate()` (see "Returning a validated response" below) so protovalidate failures surface in your own code.
-5. Test payment submission by uncommenting the `submit_payment` call in `src/provider/main.py` (see `src/provider/submit_payment.py`). An accepted result is not a completed payout: the `payment_update` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
-6. Coordinate with the T-0 team to test end-to-end payment flows.
+1. **Step 2.1** Implement `update_payment` in `src/provider/handler/payment.py`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission by uncommenting the `submit_payment` call in `src/provider/main.py` (see `src/provider/submit_payment.py`). An accepted result is not a completed payout: the `payment_update` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
+4. **Step 2.4** Implement `pay_out` in `src/provider/handler/payment.py`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** *(Optional)* If your `pay_out` handler responds with `manual_aml_check`, report the outcome of your AML check via `complete_manual_aml_check` (see `src/provider/complete_manual_aml_check.py`).
+
+Wrap responses with `validate()` (see "Returning a validated response" below) so protovalidate failures surface in your own code.
 
 ### Phase 3: Payment Intent Flow
 
@@ -130,13 +135,14 @@ async def pay_out(self, request, ctx):
     return validate(PayoutResponse(...))
 ```
 
-On success `validate()` returns the same instance. On failure it raises `ConnectError(Code.INTERNAL, "response validation failed: <details>")` — the exact shape the SDK's safety-net interceptor would emit, so propagating the error keeps wire behavior identical. Catch it locally if you want to log context or convert to a domain-level error.
+On success `validate()` returns the same instance. On failure it raises `ConnectError(Code.INTERNAL, "response validation failed: <details>")`, or `ConnectError(Code.INTERNAL, "response validation error: <cause>")` when protovalidate cannot compile or evaluate a rule — the exact shape the SDK's safety-net interceptor would emit, so propagating the error keeps wire behavior identical. Catch it locally if you want to log context or convert to a domain-level error.
 
 ## Configuring logging
 
 The SDK emits structured `error`-level log lines for events that would otherwise be silent to your code:
 
 1. **Response validation failures** — when a handler returns a message that fails its `buf.validate` rules, the SDK's safety-net interceptor still produces a `Code.INTERNAL` wire response, but first writes a log record with `rpc_method`, `response_type`, `violations`, and `sdk_version` in the `extra` fields. Call `validate(resp)` inside the handler (see above) if you want the failure raised on your own stack frame instead.
+2. **Rules protovalidate cannot evaluate**: when protovalidate cannot compile or evaluate a rule of the returned message, the interceptor produces a `Code.INTERNAL` wire response ("response validation error: <cause>"), but first writes a log record with `rpc_method`, `response_type`, `error` and `sdk_version` in the `extra` fields.
 
 ### Default logger
 
@@ -169,11 +175,19 @@ app = new_asgi_app(
 import logging
 import structlog
 
+
+def merge_extra(logger, method_name, event_dict):
+    event_dict.update(event_dict.pop("extra", {}))
+    return event_dict
+
+
 structlog.configure(
     processors=[
         structlog.contextvars.merge_contextvars,
         structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso"),
+        structlog.stdlib.PositionalArgumentsFormatter(),
+        merge_extra,
         structlog.processors.JSONRenderer(),
     ],
     wrapper_class=structlog.stdlib.BoundLogger,
@@ -189,7 +203,7 @@ app = new_asgi_app(
 )
 ```
 
-The structured fields in the SDK's log call (`extra={...}`) become first-class keys in your JSON output, so log scrapers can match on `rpc_method` / `response_type` etc.
+structlog keeps the fields of the SDK's log call (`extra={...}`) under one `extra` key, and the message argument under `positional_args`. `PositionalArgumentsFormatter()` puts the argument into the message, and `merge_extra` moves the fields to the top level of the JSON output, so log scrapers can match on `rpc_method`, `response_type` and the other fields.
 
 ## Deployment
 
@@ -203,7 +217,7 @@ docker run -p 8080:8080 --env-file .env my-provider
 
 ## SDK Reference
 
-For direct SDK usage (without the starter), see the [Python SDK documentation](https://github.com/t-0-network/provider-sdk/tree/master/python/sdk).
+For direct SDK usage (without the starter), see the [Python SDK documentation](https://github.com/t-0-network/provider-sdk/blob/master/python/README.md).
 
 ## Troubleshooting
 

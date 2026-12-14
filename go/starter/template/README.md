@@ -16,7 +16,8 @@ Share the provider public key (printed by the initializer; also on the comment l
 my-provider/
 ├── cmd/
 │   ├── main.go                                # Entry point
-│   └── config.go                              # Configuration loading
+│   ├── config.go                              # Configuration loading
+│   └── config_test.go                         # Tests for config.go
 ├── internal/
 │   ├── handler/
 │   │   ├── payment.go                         # Phase 2: ProviderService handler
@@ -25,11 +26,13 @@ my-provider/
 │   ├── get_quote.go                           # Phase 1: quote retrieval
 │   ├── publish_quotes.go                      # Phase 1: payout quote publishing
 │   ├── submit_payment.go                      # Phase 2: payment submission
+│   ├── submit_payment_test.go                 # Tests for submit_payment.go
 │   ├── publish_payment_intent_quotes.go       # Phase 3A: pay-in quote publishing
 │   ├── get_payment_intent_quote.go            # Phase 3B: indicative quote retrieval
 │   ├── create_payment_intent.go               # Phase 3B: create a payment intent
 │   ├── confirm_funds_received.go              # Phase 3A: confirm funds received
 │   └── complete_manual_aml_check.go           # Phase 2: report a manual AML check outcome
+├── .dockerignore                              # Files kept out of the Docker build
 ├── .env                                       # Environment variables (with generated keys)
 ├── .env.example                               # Example environment file
 ├── .gitignore                                 # Git ignore rules
@@ -69,19 +72,19 @@ The server listens on `PORT` and serves Connect and gRPC over HTTP/1.1 and HTTP/
 
 ### Phase 1: Quoting
 
-1. Review the generated keys in `.env` -- share your public key (shown as a comment) with the T-0 team to register your provider.
-2. Edit `internal/publish_quotes.go` to implement your quote publishing logic.
-3. Start the development server: `go run ./cmd`
-4. Verify quotes are received by the network.
+1. **Step 1.1** Start the development server: `go run ./cmd`
+2. **Step 1.2** Review the generated keys in `.env` -- share your public key (shown as a comment) with the T-0 team to register your provider.
+3. **Step 1.3** Edit `internal/publish_quotes.go` to implement your quote publishing logic.
+4. **Step 1.4** Verify quotes are received by the network.
 
 ### Phase 2: Payments
 
-1. Implement `UpdatePayment` handler in `internal/handler/payment.go`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `PayOut` handler in `internal/handler/payment.go`.
-4. Test payment submission by uncommenting the `internal.SubmitPayment` call in `cmd/main.go` (see `internal/submit_payment.go`). An accepted result is not a completed payout: the `PaymentUpdate` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
-5. Coordinate with the T-0 team to test end-to-end payment flows.
-6. *(Optional)* If your `PayOut` handler responds with `manual_aml_check`, report the outcome of your AML check via `CompleteManualAmlCheck` (see `internal/complete_manual_aml_check.go`).
+1. **Step 2.1** Implement `UpdatePayment` handler in `internal/handler/payment.go`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission by uncommenting the `internal.SubmitPayment` call in `cmd/main.go` (see `internal/submit_payment.go`). An accepted result is not a completed payout: the `PaymentUpdate` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
+4. **Step 2.4** Implement `PayOut` handler in `internal/handler/payment.go`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** *(Optional)* If your `PayOut` handler responds with `manual_aml_check`, report the outcome of your AML check via `CompleteManualAmlCheck` (see `internal/complete_manual_aml_check.go`).
 
 ### Phase 3: Payment Intent Flow
 
@@ -117,7 +120,7 @@ go vet ./...             # Static analysis
 
 The SDK writes a single `slog.Error` line when its response-validation interceptor catches a handler returning a protobuf message that fails the buf.validate rules. The wire response is still `connect.CodeInternal` (unchanged), so this is a developer-facing safety net for failures the handler did not catch with `provider.Validate(...)`.
 
-**Default behaviour**: `slog.Default()`. On Go 1.21+ that is a text handler writing to stderr; in production you typically replace it before starting the server.
+**Default behaviour**: `slog.Default()`, which writes text lines to stderr; in production you typically replace it before starting the server.
 
 **Override via `provider.WithLogger`** (already wired in `cmd/main.go`):
 
@@ -154,7 +157,7 @@ if err != nil {
 return connect.NewResponse(resp), nil
 ```
 
-**Bridging to zap or zerolog**: both libraries expose `slog.Handler` adapters (`zap.NewSlogHandler`, `slogzerolog.NewHandler` and similar). Build your bridge handler and pass `slog.New(handler)` to `provider.WithLogger`.
+**Bridging to zap**: zap has an `slog.Handler` adapter in the `go.uber.org/zap/exp/zapslog` package. Build your bridge handler and pass `slog.New(handler)` to `provider.WithLogger`.
 
 ## Deployment
 

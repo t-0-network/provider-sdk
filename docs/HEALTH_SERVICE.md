@@ -8,7 +8,7 @@ This document is maintainer-facing. Integrators do not touch this service — th
 
 ## Why health, and why it is the only thing mounted for you
 
-The transport builds servers for more than one contract. A provider serves `tzero.v1.payment.ProviderService`; a pay participant serves the pay callbacks and is not a provider at all. Anything the transport mounts unconditionally therefore lands on servers that have no business hosting it — which is exactly what went wrong with the operational service that used to sit here.
+The transport builds servers for more than one contract. A provider serves `tzero.v1.payment.ProviderService`; a pay participant serves the pay callbacks and is not a provider at all. Anything the transport mounts unconditionally therefore lands on servers that have no business hosting it.
 
 `grpc.health.v1.Health` is the exception because it belongs to no business protocol, ours or the customer's. It is the one thing the transport can put on any server it builds without making a claim about what that server *is*.
 
@@ -28,9 +28,9 @@ The rule is that each ecosystem consumes a published `grpc.health.v1` package ra
 | Java | `io.grpc:grpc-services` | Maven Central |
 | C# | `Grpc.HealthCheck` | nuget.org |
 
-**Node is the exception because npm gives it no other option.** The only `grpc.health.v1` build for protobuf-es lives on the Buf Schema Registry, and reaching it needs `@buf:registry=...` in the *installing* project's `.npmrc` — configuration a published package cannot hand to its consumers, so depending on it 404'd every downstream install. Regeneration instructions are in the file's header.
+**Node is the exception because npm gives it no other option.** The only `grpc.health.v1` build for protobuf-es lives on the Buf Schema Registry, and reaching it needs `@buf:registry=...` in the *installing* project's `.npmrc` — configuration a published package cannot hand to its consumers, so a package that depends on it cannot be installed without that configuration. Regeneration instructions are in the file's header.
 
-**This is why the SDKs serve `Check` and not `List`.** `List` is a recent addition to the health protocol and the packages the other four ecosystems depend on do not ship it — `Grpc.HealthCheck` has no `HealthList*` types at all, and the BSR Python build is pinned to a 2023 `health.proto`. Serving `List` would mean generating our own copy into those artifacts, which is the thing this design exists to avoid. `Check` has been in `health.proto` since 2015 and answers the only question the probe asks.
+**This is why the SDKs serve `Check` and not `List`.** `List` is a recent addition to the health protocol, and `Grpc.HealthCheck` (C#) and `io.grpc:grpc-services` (Java) ship no `HealthList*` types. Serving `List` would mean generating our own copy into those artifacts, which is the thing this design exists to avoid. `Check` has been in `health.proto` since 2015 and answers the only question the probe asks.
 
 **Python's package name is load-bearing.** `grpcio-health-checking` publishes under the top-level `grpc_health` package, not `grpc.health`. A generated `grpc.health.v1` would sit under a `grpc` *namespace* package, and grpcio ships a *regular* `grpc/__init__.py` that wins over it — so any customer venv containing grpcio (google-cloud-\*, any gRPC user) would fail to import the SDK at all. Do not "fix" this by generating into `grpc.health.v1`.
 
@@ -62,7 +62,7 @@ The version comes from the ecosystem's runtime version constant (see [`VERSIONIN
 
 ### Not implemented
 
-**`Watch`** — server-streaming. The SDK clients can sign a stream (over its first request message, see the root `CLAUDE.md`), but only the Go server verifies one (rule V9 in [`CROSS_SDK_RULES.md`](./CROSS_SDK_RULES.md)); the other callback servers are unary-only (the Node one is HTTP/1.1). Every ecosystem answers `UNIMPLEMENTED`, inherited from its package's base class rather than written by us.
+**`Watch`** — server-streaming. The SDK clients can sign a stream ([`STREAMING.md`](./STREAMING.md)), but only the Go server verifies one (rule V9 in [`CROSS_SDK_RULES.md`](./CROSS_SDK_RULES.md)); the other callback servers are unary-only. No SDK serves `Watch`, and a call to it gets `UNIMPLEMENTED`.
 
 ---
 
@@ -88,7 +88,7 @@ How each ecosystem scopes the identity headers to this handler:
 
 - **Go** — a `connect.HandlerOption` carrying one unary interceptor, passed only to `grpchealth.NewHandler`.
 - **Node** — `ctx.responseHeader.set(...)` inside `check` itself.
-- **Python** — `ctx.response_headers()[...]` inside `check` itself.
+- **Python** — `ctx.response_headers[...]` inside `check` itself.
 - **Java** — a `ServerInterceptor` applied only to the health `ServerServiceDefinition`, which sets them on `Check` replies only, before the call closes, so `NOT_FOUND` carries them too.
 - **C#** — `context.WriteResponseHeadersAsync(...)` inside the `Check` override.
 

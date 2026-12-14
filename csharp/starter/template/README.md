@@ -30,10 +30,16 @@ my-provider/
 ├── Program.cs                   # Entry point
 ├── Config.cs                    # Reads the environment variables below
 ├── Listening.cs                 # Prints the listening line once the server has started
+├── ConfigTests.cs               # Tests of Config.cs
+├── SubmitPaymentTests.cs        # Tests of the payment submission sample
+├── AssemblyInfo.cs              # Test settings: the tests run one at a time
 ├── my-provider.csproj           # Build configuration
 ├── appsettings.json             # ASP.NET Core configuration
+├── README.md                    # This file
 ├── .env                         # Your configuration (git-ignored)
 ├── .env.example                 # Example environment file
+├── .gitignore                   # Files Git ignores
+├── .dockerignore                # Files left out of the Docker build
 └── Dockerfile                   # Docker deployment
 ```
 
@@ -70,19 +76,19 @@ ASP.NET Core also reads configuration from the environment. `Kestrel__Endpoints_
 
 ### Phase 1: Quoting
 
-1. Open `.env` and copy the public key on the comment line under `# Your provider's public key`. Share it with the T-0 team to register your provider.
-2. Replace sample quote publishing logic in `Services/QuotePublisher.cs`.
-3. Start the application: `dotnet run`
-4. Verify quotes are received by checking application logs.
+1. **Step 1.1** Start the application: `dotnet run`
+2. **Step 1.2** Open `.env` and copy the public key on the comment line under `# Your provider's public key`. Share it with the T-0 team to register your provider.
+3. **Step 1.3** Replace sample quote publishing logic in `Services/QuotePublisher.cs`.
+4. **Step 1.4** Verify quotes are received by checking application logs.
 
 ### Phase 2: Payments
 
-1. Implement `UpdatePayment` handler in `Services/PaymentHandler.cs`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `PayOut` handler in `Services/PaymentHandler.cs`.
-4. Test payment submission using the included `SubmitPayment` utility.
-5. Coordinate with the T-0 team to test end-to-end payment flows.
-6. Optional: if your `PayOut` handler responds with a manual AML check, report the outcome using the included `CompleteManualAmlCheck` utility.
+1. **Step 2.1** Implement `UpdatePayment` handler in `Services/PaymentHandler.cs`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission using the included `SubmitPayment` utility.
+4. **Step 2.4** Implement `PayOut` handler in `Services/PaymentHandler.cs`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** Optional: if your `PayOut` handler responds with a manual AML check, report the outcome using the included `CompleteManualAmlCheck` utility.
 
 ### Phase 3: Payment Intent Flow
 
@@ -130,4 +136,4 @@ docker run -p 8080:8080 --env-file .env my-provider
 
 ## SDK Reference
 
-For direct SDK usage (without the starter), see the [C# SDK documentation](https://github.com/t-0-network/provider-sdk/tree/master/csharp/sdk).
+For direct SDK usage (without the starter), see the [C# SDK documentation](https://github.com/t-0-network/provider-sdk/tree/master/csharp).

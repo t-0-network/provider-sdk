@@ -20,6 +20,7 @@ my-provider/
 ├── src/
 │   ├── index.ts                                  # Entry point
 │   ├── config.ts                                 # Environment and startup checks
+│   ├── config.test.ts                            # Tests for config.ts
 │   ├── service.ts                                # Phase 2: ProviderService handlers
 │   ├── payment_intent_pay_in_service.ts          # Phase 3A: PayInProviderService handler
 │   ├── payment_intent_beneficiary_service.ts     # Phase 3B: BeneficiaryService handler
@@ -30,9 +31,12 @@ my-provider/
 │   ├── create_payment_intent.ts                  # Phase 3B: create a payment intent
 │   ├── confirm_funds_received.ts                 # Phase 3A: confirm funds received
 │   ├── submit_payment.ts                         # Phase 2: payment submission
+│   ├── submit_payment.test.ts                    # Tests for submit_payment.ts
 │   ├── complete_manual_aml_check.ts              # Phase 2: manual AML check completion
-│   └── lib.ts                                    # Utility functions
+│   ├── lib.ts                                    # Utility functions
+│   └── lib.test.ts                               # Tests for lib.ts
 ├── Dockerfile                                    # Docker configuration
+├── .dockerignore                                 # Files kept out of the Docker build
 ├── .env                                          # Environment variables (with generated keys)
 ├── .env.example                                  # Example environment file
 ├── .gitignore                                    # Git ignore rules
@@ -67,32 +71,23 @@ If a key is missing, or `PORT` is not a port number, the process prints `ERROR: 
 
 The process serves Connect on HTTP/1.1 only.
 
-dotenv reads the variables below. Each falls back to the matching `DOTENV_CONFIG_*` name when the `DOTENV_*` name is unset.
-
-| Variable | Fallback | What it does |
-|----------|----------|----------------|
-| `DOTENV_PATH` | `DOTENV_CONFIG_PATH` | File to read, instead of `.env` in the working directory |
-| `DOTENV_ENCODING` | `DOTENV_CONFIG_ENCODING` | Encoding of that file |
-| `DOTENV_DEBUG` | `DOTENV_CONFIG_DEBUG` | Debug output |
-| `DOTENV_FAST` | `DOTENV_CONFIG_FAST` | Use dotenv's faster parser |
-
 ## Getting Started
 
 ### Phase 1: Quoting
 
-1. Copy the generated public key from the comment in `.env` and share it with the T-0 team to register your provider.
-2. Implement your quote publishing logic in `src/publish_quotes.ts`.
-3. Start the dev server (`npm run dev`) and verify quotes are published.
-4. Confirm quote retrieval works by checking the output of `getQuote` in `src/index.ts`.
+1. **Step 1.1** Start the dev server (`npm run dev`) and verify quotes are published.
+2. **Step 1.2** Copy the generated public key from the comment in `.env` and share it with the T-0 team to register your provider.
+3. **Step 1.3** Implement your quote publishing logic in `src/publish_quotes.ts`.
+4. **Step 1.4** Confirm quote retrieval works by checking the output of `getQuote` in `src/index.ts`.
 
 ### Phase 2: Payments
 
-1. Implement `updatePayment` handler in `src/service.ts`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `payOut` handler in `src/service.ts`.
-4. Test payment submission by uncommenting the `submitPayment` call in `src/index.ts`.
-5. Coordinate with the T-0 team to test end-to-end payment flows.
-6. (Optional) If your `payOut` handler responds with `manualAmlCheck`, report the check outcome via `src/complete_manual_aml_check.ts`.
+1. **Step 2.1** Implement `updatePayment` handler in `src/service.ts`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission by uncommenting the `submitPayment` call in `src/index.ts`.
+4. **Step 2.4** Implement `payOut` handler in `src/service.ts`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** (Optional) If your `payOut` handler responds with `manualAmlCheck`, report the check outcome via `src/complete_manual_aml_check.ts`.
 
 ### Phase 3: Payment Intent Flow
 

@@ -1,6 +1,6 @@
 # GitHub Repository Setup Guide
 
-This guide covers the complete setup required for CI/CD, including Maven Central publishing and JitPack integration.
+This guide sets up the GitHub App, the GPG key and the Maven Central token that the workflows use, and describes how JitPack builds the SDK.
 
 ## Overview
 
@@ -91,7 +91,7 @@ gpg --keyserver keyserver.ubuntu.com --recv-keys ABCD1234EFGH5678
 
 ## GitHub App Setup
 
-The release workflow uses a GitHub App to bypass branch protection rules and trigger downstream workflows.
+The release workflow uses a GitHub App to bypass branch protection rules and trigger downstream workflows. `publish.yaml`, `generate-clients.yaml` and `cli_sync.yaml` use a token of the same App. `cli_sync.yaml` opens pull requests in the product repositories named in `cli_sync.yaml` and in `.github/workflows/cli-sync-config/`, so the App must be installed on those repositories too.
 
 ### Why a GitHub App?
 
@@ -125,7 +125,7 @@ The release workflow uses a GitHub App to bypass branch protection rules and tri
 6. Install the app:
    - Go to the app's settings → Install App
    - Install on your organization/account
-   - Select the repository
+   - Select this repository and every product repository that `cli_sync.yaml` opens pull requests in
 
 ### Add to GitHub Secrets/Variables
 
@@ -162,21 +162,7 @@ JitPack requires **no GitHub secrets or configuration**. It works automatically:
 
 ### JitPack Configuration
 
-The `jitpack.yml` file in this repository:
-
-```yaml
-jdk:
-  - openjdk17
-
-before_install:
-  - chmod +x gradlew
-
-install:
-  - ./gradlew :sdk:publishToMavenLocal --no-daemon
-
-env:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-```
+The root [`jitpack.yml`](../../jitpack.yml) sets the JDK and runs `./gradlew :sdk:publishToMavenLocal` in `java/`.
 
 > **Note:** Only the SDK is published via JitPack. The CLI is distributed as a GitHub Release asset.
 
@@ -198,9 +184,7 @@ Where `TAG` can be:
 - Branch: `master-SNAPSHOT`
 - Commit hash: `abc1234`
 
-> **Note:** The CLI is not published to JitPack. It is distributed as a GitHub Release asset.
-
-## Complete Setup Checklist
+## Setup Checklist
 
 ### One-Time Setup
 
@@ -209,7 +193,7 @@ Where `TAG` can be:
 - [ ] Generate GPG key (4096-bit RSA, no passphrase)
 - [ ] Upload GPG public key to keyservers
 - [ ] Create GitHub App for releases
-- [ ] Install GitHub App on repository
+- [ ] Install GitHub App on this repository and on the product repositories that `cli_sync.yaml` opens pull requests in
 
 ### GitHub Configuration
 
@@ -266,7 +250,7 @@ Invalid POM / Missing required elements
 ```
 
 - Verify POM has: name, description, url, license, developer, scm
-- Check `sdk/build.gradle.kts` publishing blocks
+- Check `java/sdk/build.gradle.kts` publishing blocks
 
 ### Release Workflow Can't Push
 
@@ -282,9 +266,7 @@ refusing to allow a GitHub App to create or update workflow
 Check the build log at: `https://jitpack.io/#t-0-network/provider-sdk/TAG`
 
 Common issues:
-- Missing `chmod +x gradlew` in `jitpack.yml`
 - JDK version mismatch
-- Test failures (JitPack runs full build by default)
 
 ### Maven Central Sync Delayed
 
