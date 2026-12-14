@@ -75,19 +75,19 @@ The process serves Connect on HTTP/1.1 only.
 
 ### Phase 1: Quoting
 
-1. Copy the generated public key from the comment in `.env` and share it with the T-0 team to register your provider.
-2. Implement your quote publishing logic in `src/publish_quotes.ts`.
-3. Start the dev server (`npm run dev`) and verify quotes are published.
-4. Confirm quote retrieval works by checking the output of `getQuote` in `src/index.ts`.
+1. **Step 1.1** Start the dev server (`npm run dev`) and verify quotes are published.
+2. **Step 1.2** Copy the generated public key from the comment in `.env` and share it with the T-0 team to register your provider.
+3. **Step 1.3** Implement your quote publishing logic in `src/publish_quotes.ts`.
+4. **Step 1.4** Confirm quote retrieval works by checking the output of `getQuote` in `src/index.ts`.
 
 ### Phase 2: Payments
 
-1. Implement `updatePayment` handler in `src/service.ts`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `payOut` handler in `src/service.ts`.
-4. Test payment submission by uncommenting the `submitPayment` call in `src/index.ts`.
-5. Coordinate with the T-0 team to test end-to-end payment flows.
-6. (Optional) If your `payOut` handler responds with `manualAmlCheck`, report the check outcome via `src/complete_manual_aml_check.ts`.
+1. **Step 2.1** Implement `updatePayment` handler in `src/service.ts`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission by uncommenting the `submitPayment` call in `src/index.ts`.
+4. **Step 2.4** Implement `payOut` handler in `src/service.ts`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** (Optional) If your `payOut` handler responds with `manualAmlCheck`, report the check outcome via `src/complete_manual_aml_check.ts`.
 
 ### Phase 3: Payment Intent Flow
 

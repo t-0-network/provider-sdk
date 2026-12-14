@@ -72,19 +72,19 @@ The server listens on `PORT` and serves Connect and gRPC over HTTP/1.1 and HTTP/
 
 ### Phase 1: Quoting
 
-1. Review the generated keys in `.env` -- share your public key (shown as a comment) with the T-0 team to register your provider.
-2. Edit `internal/publish_quotes.go` to implement your quote publishing logic.
-3. Start the development server: `go run ./cmd`
-4. Verify quotes are received by the network.
+1. **Step 1.1** Start the development server: `go run ./cmd`
+2. **Step 1.2** Review the generated keys in `.env` -- share your public key (shown as a comment) with the T-0 team to register your provider.
+3. **Step 1.3** Edit `internal/publish_quotes.go` to implement your quote publishing logic.
+4. **Step 1.4** Verify quotes are received by the network.
 
 ### Phase 2: Payments
 
-1. Implement `UpdatePayment` handler in `internal/handler/payment.go`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `PayOut` handler in `internal/handler/payment.go`.
-4. Test payment submission by uncommenting the `internal.SubmitPayment` call in `cmd/main.go` (see `internal/submit_payment.go`). An accepted result is not a completed payout: the `PaymentUpdate` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
-5. Coordinate with the T-0 team to test end-to-end payment flows.
-6. *(Optional)* If your `PayOut` handler responds with `manual_aml_check`, report the outcome of your AML check via `CompleteManualAmlCheck` (see `internal/complete_manual_aml_check.go`).
+1. **Step 2.1** Implement `UpdatePayment` handler in `internal/handler/payment.go`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission by uncommenting the `internal.SubmitPayment` call in `cmd/main.go` (see `internal/submit_payment.go`). An accepted result is not a completed payout: the `PaymentUpdate` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
+4. **Step 2.4** Implement `PayOut` handler in `internal/handler/payment.go`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** *(Optional)* If your `PayOut` handler responds with `manual_aml_check`, report the outcome of your AML check via `CompleteManualAmlCheck` (see `internal/complete_manual_aml_check.go`).
 
 ### Phase 3: Payment Intent Flow
 
@@ -157,7 +157,7 @@ if err != nil {
 return connect.NewResponse(resp), nil
 ```
 
-**Bridging to zap or zerolog**: both libraries have `slog.Handler` adapters (for zap, the `go.uber.org/zap/exp/zapslog` package). Build your bridge handler and pass `slog.New(handler)` to `provider.WithLogger`.
+**Bridging to zap**: zap has an `slog.Handler` adapter in the `go.uber.org/zap/exp/zapslog` package. Build your bridge handler and pass `slog.New(handler)` to `provider.WithLogger`.
 
 ## Deployment
 

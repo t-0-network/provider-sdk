@@ -76,19 +76,21 @@ python-dotenv reads `PYTHON_DOTENV_DISABLED`. Set it to `1`, `true`, `t`, `yes`,
 
 ### Phase 1: Quoting
 
-1. Open `.env` and copy the public key on the comment line under `# Your provider's public key`. Share it with the T-0 team to register your provider.
-2. Implement your quote publishing logic in `src/provider/publish_quotes.py`.
-3. Start the dev server (`uv run python -m provider.main`) and verify quotes are published.
-4. Confirm quote retrieval works by checking the `get_quote` task output.
+1. **Step 1.1** Start the dev server (`uv run python -m provider.main`) and verify quotes are published.
+2. **Step 1.2** Open `.env` and copy the public key on the comment line under `# Your provider's public key`. Share it with the T-0 team to register your provider.
+3. **Step 1.3** Implement your quote publishing logic in `src/provider/publish_quotes.py`.
+4. **Step 1.4** Confirm quote retrieval works by checking the `get_quote` task output.
 
 ### Phase 2: Payments
 
-1. Implement `update_payment` in `src/provider/handler/payment.py`.
-2. Deploy your service and share the base URL with the T-0 team.
-3. Implement `pay_out` in `src/provider/handler/payment.py`.
-4. Wrap responses with `validate()` (see "Returning a validated response" below) so protovalidate failures surface in your own code.
-5. Test payment submission by uncommenting the `submit_payment` call in `src/provider/main.py` (see `src/provider/submit_payment.py`). An accepted result is not a completed payout: the `payment_update` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
-6. Coordinate with the T-0 team to test end-to-end payment flows.
+1. **Step 2.1** Implement `update_payment` in `src/provider/handler/payment.py`.
+2. **Step 2.2** Deploy your service and share the base URL with the T-0 team.
+3. **Step 2.3** Test payment submission by uncommenting the `submit_payment` call in `src/provider/main.py` (see `src/provider/submit_payment.py`). An accepted result is not a completed payout: the `payment_update` notifications carry the outcome. A retry must resend the same payment client id and request — the network deduplicates on it; running the demo again creates a new id and therefore a new payment.
+4. **Step 2.4** Implement `pay_out` in `src/provider/handler/payment.py`.
+5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
+6. **Step 2.6** *(Optional)* If your `pay_out` handler responds with `manual_aml_check`, report the outcome of your AML check via `complete_manual_aml_check` (see `src/provider/complete_manual_aml_check.py`).
+
+Wrap responses with `validate()` (see "Returning a validated response" below) so protovalidate failures surface in your own code.
 
 ### Phase 3: Payment Intent Flow
 

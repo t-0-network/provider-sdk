@@ -166,7 +166,7 @@ The provider's `SignatureVerificationInterceptor` accepts signatures over either
 ### Unframed (signer above the gRPC framer)
 - Payload: raw protobuf message bytes
 - Signature computed over: `Keccak256(protobuf_bytes || timestamp_le_u64)`
-- Used by callers including the Java SDK's own `NetworkClient` and any Connect-protocol caller
+- Used by callers that sign above the gRPC framer, such as the Java SDK's own `NetworkClient`
 
 ### gRPC-framed (signer below the gRPC framer)
 - Payload: 5-byte gRPC frame prefix followed by protobuf bytes

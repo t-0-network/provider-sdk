@@ -46,7 +46,9 @@ with `payload_bytes` being whichever of the framings above corresponds to the co
 
 A Java provider therefore receives:
 - **gRPC-framed** signatures whenever the network is configured to call it via gRPC protocol.
-- **Unframed** signatures whenever the network is configured to call it via Connect protocol, **and** from the Java SDK's own `NetworkClient` (which signs above the framer).
+- **Unframed** signatures from callers that sign above the framer, such as the Java SDK's own `NetworkClient`.
+
+A Java provider serves gRPC only (the provider servers table in [`CROSS_SDK_RULES.md`](../CROSS_SDK_RULES.md#receiving-calls-from-the-network-provider-servers)), so the Connect rows of the table above do not reach it.
 
 Both must validate. Hence the dual-path.
 
@@ -75,7 +77,7 @@ For client- and server-streaming calls `NetworkClient` signs **only the first re
 
 ## CRITICAL: do not remove either path
 
-Removing path 1 silently breaks every caller whose signing wiring is above the framer — including the Java SDK's own `NetworkClient`, and the network when calling Java providers configured for Connect protocol. Removing path 2 silently breaks every caller whose signing wiring is below the framer — including the network when calling Java providers configured for gRPC protocol.
+Removing path 1 silently breaks every caller whose signing wiring is above the framer — including the Java SDK's own `NetworkClient`. Removing path 2 silently breaks every caller whose signing wiring is below the framer — including the network when calling Java providers configured for gRPC protocol.
 
 In both cases the failure surfaces only as `UNAUTHENTICATED` responses for one class of caller, not the other — the kind of stealth breakage that is hard to attribute and easy to misdiagnose.
 
