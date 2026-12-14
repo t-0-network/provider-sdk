@@ -8,7 +8,7 @@ plugins {
 }
 
 val grpcVersion = "1.86.0"
-val protobufVersion = "4.36.2"
+val protobufVersion = "4.37.0"
 val bouncyCastleVersion = "1.87"
 
 dependencies {
