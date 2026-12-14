@@ -753,7 +753,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "connectrpc", specifier = ">=0.13.0" },
+    { name = "connectrpc", specifier = ">=0.14.0" },
     { name = "grpcio-health-checking", specifier = ">=1.82.1" },
     { name = "protobuf", specifier = ">=7.37.0" },
     { name = "protovalidate", specifier = ">=2.1" },

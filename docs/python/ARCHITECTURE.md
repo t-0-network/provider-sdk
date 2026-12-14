@@ -290,7 +290,7 @@ ConnectRPC was chosen over gRPC for its HTTP/1.1 compatibility, simpler deployme
 
 | Concern | Library | PyPI Name | Import | Rationale |
 |---------|---------|-----------|--------|-----------|
-| RPC Framework | connectrpc | `connectrpc>=0.13.0` | `connectrpc` | Official ConnectRPC Python runtime (renamed from `connect-python` at v0.10.0). Floor is 0.13.0, the version the stubs are generated with. The generated stubs use `connectrpc.compat` so the runtime's protobuf-py default codec is bypassed in favour of the shipped `google.protobuf` messages, and they pass `stream_type` to `MethodInfo`, which 0.13 requires and 0.12 rejects |
+| RPC Framework | connectrpc | `connectrpc>=0.14.0` | `connectrpc` | Official ConnectRPC Python runtime (renamed from `connect-python` at v0.10.0). Floor is 0.14.0, the version the stubs are generated with. The generated stubs use `connectrpc.compat` so the runtime's protobuf-py default codec is bypassed in favour of the shipped `google.protobuf` messages, and they pass `stream_type` to `MethodInfo`, which 0.13 requires and 0.12 rejects |
 | HTTP Client | pyqwest | `pyqwest>=0.11.0` | `pyqwest` | Rust-backed HTTP client of connectrpc; the signing wrappers turn off redirects, and 0.11 aborts an upload whose source fails instead of ending it normally |
 | Protobuf | protobuf | `protobuf>=7.34.1` | `google.protobuf` | Standard Protocol Buffers runtime |
 | ECDSA Crypto | pycryptodome | `pycryptodome>=4.7.0` | `Crypto.PublicKey.ECC`, `Crypto.Signature.DSS` | secp256k1 keys and ECDSA, from 4.4. The floor is 4.7: 4.4 and 4.5 accept the point at infinity (`04` and 64 zero bytes) as a public key, and 4.6 cannot sign a digest that is 0 mod n (rule S6) |

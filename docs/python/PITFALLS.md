@@ -33,8 +33,8 @@ keccak.new(digest_bits=256, data=data).digest()
 | ≥ 0.11.0 | `connectrpc` | Default codec switched to the protobuf-py runtime. Stubs must be generated with `protobuf=google` (they then import `connectrpc.compat`); 0.11.0's compat layer was broken upstream. Symptom of a mismatch: every request fails with `ConnectError('to_binary')`. |
 | ≥ 0.12.1 | `connectrpc` | The generated stubs also import `DEFAULT_READ_MAX_BYTES`, which 0.11 lacks. |
 | 0.12.1 with protobuf-py ≥ 0.7 | `connectrpc` | Importing connectrpc fails with `cannot import name 'api_pb' from 'protobuf.wkt'`, because protobuf-py 0.7 no longer re-exports the `*_pb` modules from `protobuf.wkt`. connectrpc 0.13.0 imports them from `protobuf.wkt.google.protobuf`. protovalidate 2.0 fails the same way, so the SDK floor is **`protovalidate>=2.1`**. |
-| ≥ 0.13.0 | `connectrpc` | `MethodInfo` requires `stream_type`. Stubs from an older plugin, and a `MethodInfo` built by hand without it (see `provider/health.py`), fail on import with `TypeError: MethodInfo.__init__() missing 1 required keyword-only argument: 'stream_type'`. The SDK floor is **`>=0.13.0`**, the version the stubs are generated with. |
-| ≥ 0.14.0 | `connectrpc` | The client sends a Connect unary call through `http_client.stream()` with a bytes body, where 0.13 called `post()` (see [section 10](#10-pyqwestclient--wrapper-not-subclass)). SDK 1.4.3 and older read that body as envelopes. Symptom: unary calls fail with `streaming request ends inside its first message`. An exception of the HTTP client that is not an I/O error is `INTERNAL`, where 0.13 reports `UNAVAILABLE`. |
+| ≥ 0.13.0 | `connectrpc` | `MethodInfo` requires `stream_type`. Stubs from an older plugin, and a `MethodInfo` built by hand without it (see `provider/health.py`), fail on import with `TypeError: MethodInfo.__init__() missing 1 required keyword-only argument: 'stream_type'`. |
+| ≥ 0.14.0 | `connectrpc` | The client sends a Connect unary call through `http_client.stream()` with a bytes body, where 0.13 called `post()` (see [section 10](#10-pyqwestclient--wrapper-not-subclass)). SDK 1.4.3 and older read that body as envelopes. Symptom: unary calls fail with `streaming request ends inside its first message`. An exception of the HTTP client that is not an I/O error is `INTERNAL`, where 0.13 reports `UNAVAILABLE`. The SDK floor is **`>=0.14.0`**, the version the stubs are generated with. |
 
 The lesson: the same PyPI name can mean different things across versions. Pin the floor (`>=0.10.0`) — never `>=0.0.1` — so the squat can't satisfy the constraint.
 
@@ -348,7 +348,7 @@ async def replay():
 | Want | Don't Use | Use Instead | Why |
 |------|-----------|-------------|-----|
 | Keccak256 | `pysha3`, `hashlib.sha3_256` | `pycryptodome` (`Crypto.Hash.keccak`) | py3.13 compat, correct padding |
-| ConnectRPC | `connectrpc<0.13.0` | `connectrpc>=0.13.0` | Generated stubs target the `google.protobuf` compat codec introduced in v0.11 and pass `stream_type` to `MethodInfo`, which 0.13 requires; older runtimes reject them, and older stubs fail to import on 0.13 |
+| ConnectRPC | `connectrpc<0.14.0` | `connectrpc>=0.14.0` | The stubs are generated with protoc-gen-connectrpc 0.14, and the floor is that version. They target the `google.protobuf` compat codec introduced in v0.11 and pass `stream_type` to `MethodInfo`, which 0.13 requires; older runtimes reject them, and older stubs fail to import on 0.13 |
 | protovalidate | `protovalidate<2.1` | `protovalidate>=2.1` | 2.0 imports `FieldOptions` from `protobuf.wkt`, which protobuf-py 0.7 no longer re-exports, so it fails to import |
 | buf.validate stubs | the `protovalidate` package (ships no stubs), BSR index | `include_imports: true` on the Python plugins in `buf.gen.yaml`, generated under `api/` | Self-contained, no external index |
 | Async subprocess | `subprocess.run()` | `asyncio.create_subprocess_exec()` | Non-blocking in event loop |
