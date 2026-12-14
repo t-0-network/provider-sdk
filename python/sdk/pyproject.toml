@@ -8,8 +8,8 @@ authors = [
     { name = "T-0 Network" },
 ]
 dependencies = [
-    # The version the stubs are generated with: protoc-gen-connectrpc 0.14 in ../pyproject.toml.
-    # From 0.13 `MethodInfo` requires `stream_type`, so 0.12 stubs fail to import on a 0.13 runtime
+    # Equal to the protoc-gen-connectrpc pin in ../pyproject.toml, the version the stubs are generated
+    # with. From 0.13 `MethodInfo` requires `stream_type`, so 0.12 stubs fail to import on a 0.13 runtime
     # and 0.13 stubs on a 0.12 one.
     "connectrpc>=0.14.0",
     # connectrpc's HTTP client. Requires cancellation to abort a streaming upload rather than
