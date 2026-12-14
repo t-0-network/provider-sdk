@@ -4,7 +4,7 @@
 
 **Signature verification and signing MUST use raw payload bytes.**
 
-Protobuf encoding is not canonical — re-encoding a deserialized message produces different bytes. Always verify/sign against the original wire bytes, never re-serialized output. See implementation pattern in `sdk/src/main/java/network/t0/sdk/crypto/`.
+Protobuf encoding is not canonical: re-encoding a deserialized message produces different bytes. Always verify/sign against the original wire bytes, never re-serialized output. The code that does this: `SigningClientInterceptor` in `sdk/src/main/java/network/t0/sdk/network/NetworkClient.java`, and `sdk/src/main/java/network/t0/sdk/provider/SignatureVerificationInterceptor.java`.
 
 ```java
 // WRONG — re-encoded bytes will differ
@@ -20,12 +20,12 @@ verifySignature(rawBytes, signature);
 
 `SignatureVerificationInterceptor.verifySignature` accepts signatures over **either** unframed protobuf **or** the 5-byte-gRPC-framed body. Both paths are load-bearing in production:
 
-- **Unframed path** — Java SDK's own `NetworkClient` (signs above the gRPC framer), unary Connect-protocol calls from Go / Node / Python (a unary Connect body has no frame), and the T-0 Network when configured to call this provider via Connect protocol.
+- **Unframed path**: callers that sign above the gRPC framer, such as the Java SDK's own `NetworkClient`.
 - **gRPC-framed path** — T-0 Network when configured to call this provider via gRPC protocol. The signer sits below the gRPC framer, so the signed payload covers the 5-byte frame prefix (1 byte compressed flag + 4 bytes big-endian length) followed by the protobuf message bytes.
 
 Removing either path silently breaks one class of caller with `UNAUTHENTICATED` errors. Every SDK's server accepts both framings (rule V6 in [`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md)); Java rebuilds the frame from the message, the others strip it from the body.
 
-GitHub issue #89 raised concern that the framed path looked like dead code — investigation confirmed it is alive and required because the network's gRPC-protocol path signs framed bodies. See [`docs/java/SIGNATURE_VERIFICATION.md`](../docs/java/SIGNATURE_VERIFICATION.md) for the precise signing-payload definitions per transport and conditions under which simplification would be safe.
+See [`docs/java/SIGNATURE_VERIFICATION.md`](../docs/java/SIGNATURE_VERIFICATION.md) for the precise signing-payload definitions per transport and conditions under which simplification would be safe.
 
 ## Streaming Calls & Deadlines (client side)
 
@@ -35,11 +35,11 @@ GitHub issue #89 raised concern that the framed path looked like dead code — i
 
 ## Cross-Language Testing
 
-Cross-server tests live in `sdk/src/test/java/network/t0/sdk/integration/CrossServerTests.java` and exercise bidirectional server-to-server communication with the Go helper at `cross_test/go_helper/`.
+The tests that call the Go helper at `cross_test/go_helper/` are `integration/CrossServerTests`, `integration/ProbeTest`, `integration/ClientProbeTest` and `kycsharing/CrossServerTests` in `sdk/src/test/java/network/t0/sdk/`. `crypto/CrossVectorTest` checks the shared vectors.
 
 ```bash
 cd cross_test/go_helper && go build -o go_helper .                              # Build Go helper
-cd java && ./gradlew :sdk:test --tests "network.t0.sdk.integration.CrossServerTests" # Run cross-tests
+cd java && ./gradlew :sdk:test --tests "*.CrossServerTests" --tests "*.ProbeTest" --tests "*.ClientProbeTest" --tests "*.CrossVectorTest" # Run cross-tests
 ```
 
 In CI, tests **fail** (not skip) if the Go helper binary is missing.
@@ -91,9 +91,9 @@ Runtime version: `META-INF/sdk-version.properties` (classpath resource, so it su
 
 ## Key Technical Details
 
-- **Java 17+** for SDK users: the SDK compiles with `--release 17`. Building `java/` needs JDK 21, because the starter template compiles for 21. CI builds on 21 and 25
-- **Protobuf**: Generated code lives in `sdk/build/generated/` (not committed)
-- **Dockerfile**: Uses `eclipse-temurin:21-jre-noble` (not alpine — ARM64 support needed)
+- **Java 17+** for SDK users: the SDK compiles with `--release 17`. Building `java/` needs JDK 21, because the starter template compiles for 21. CI's JDK matrix: [`.github/workflows/ci-java.yaml`](../.github/workflows/ci-java.yaml)
+- **Protobuf**: Generated code lives in `sdk/build/bufbuild/generated/gen/java` (the `bufGenerate` task, configured in `sdk/buf.gen.yaml`; not committed)
+- **Dockerfile**: Uses Ubuntu-based Eclipse Temurin images, not alpine, because ARM64 support is needed. The image tags: `starter/template/Dockerfile`
 - **Gradle application plugin**: `applicationName = "provider"` ensures `build/install/provider/` path is stable regardless of `rootProject.name`
 - **Template build.gradle.kts**: `sdkRepository` variable controls JitPack vs Maven Central; CLI does exact string replacement
 
@@ -103,16 +103,11 @@ Runtime version: `META-INF/sdk-version.properties` (classpath resource, so it su
 - Run builds/tests locally before suggesting commits
 - Do not commit debug changes
 
-## Troubleshooting
-
-See [`docs/java/ISSUES_AND_LESSONS.md`](../docs/java/ISSUES_AND_LESSONS.md) for historical issues and solutions.
-
 ## Documentation
 
 Docs live in the top-level [`docs/java/`](../docs/java/) directory:
 - [`SIGNATURE_VERIFICATION.md`](../docs/java/SIGNATURE_VERIFICATION.md) — dual-path verification rationale (CRITICAL — read before touching `SignatureVerificationInterceptor`)
 - [`GITHUB_SETUP.md`](../docs/java/GITHUB_SETUP.md) — CI/CD, secrets, publishing setup
 - [`PROTO_SCHEMA_MANAGEMENT.md`](../docs/java/PROTO_SCHEMA_MANAGEMENT.md) — protobuf code generation
-- [`ISSUES_AND_LESSONS.md`](../docs/java/ISSUES_AND_LESSONS.md) — historical issues and solutions
 
 The streaming rules shared by every SDK: [`docs/STREAMING.md`](../docs/STREAMING.md).

@@ -1,8 +1,8 @@
 # Streaming calls
 
 These rules hold for client and server streaming calls in the network client of every SDK in this
-repo. How the Go SDK's server verifies them: [Server side](#server-side-go-sdk). The signature scheme itself is in the root [`CLAUDE.md`](../CLAUDE.md#signature-protocol), and
-the shared test vectors are in [`cross_test/README.md`](../cross_test/README.md).
+repo. How the Go SDK's server verifies them: [Server side](#server-side-go-sdk). The signature scheme is rule S1 in [`CROSS_SDK_RULES.md`](CROSS_SDK_RULES.md#signing), and
+the shared test vectors are `stream_signing_cases` in [`cross_test/test_vectors.json`](../cross_test/test_vectors.json).
 
 ## What is signed
 

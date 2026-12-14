@@ -16,7 +16,8 @@ Share the provider public key (printed by the initializer; also on the comment l
 my-provider/
 ├── cmd/
 │   ├── main.go                                # Entry point
-│   └── config.go                              # Configuration loading
+│   ├── config.go                              # Configuration loading
+│   └── config_test.go                         # Tests for config.go
 ├── internal/
 │   ├── handler/
 │   │   ├── payment.go                         # Phase 2: ProviderService handler
@@ -25,11 +26,13 @@ my-provider/
 │   ├── get_quote.go                           # Phase 1: quote retrieval
 │   ├── publish_quotes.go                      # Phase 1: payout quote publishing
 │   ├── submit_payment.go                      # Phase 2: payment submission
+│   ├── submit_payment_test.go                 # Tests for submit_payment.go
 │   ├── publish_payment_intent_quotes.go       # Phase 3A: pay-in quote publishing
 │   ├── get_payment_intent_quote.go            # Phase 3B: indicative quote retrieval
 │   ├── create_payment_intent.go               # Phase 3B: create a payment intent
 │   ├── confirm_funds_received.go              # Phase 3A: confirm funds received
 │   └── complete_manual_aml_check.go           # Phase 2: report a manual AML check outcome
+├── .dockerignore                              # Files kept out of the Docker build
 ├── .env                                       # Environment variables (with generated keys)
 ├── .env.example                               # Example environment file
 ├── .gitignore                                 # Git ignore rules
@@ -117,7 +120,7 @@ go vet ./...             # Static analysis
 
 The SDK writes a single `slog.Error` line when its response-validation interceptor catches a handler returning a protobuf message that fails the buf.validate rules. The wire response is still `connect.CodeInternal` (unchanged), so this is a developer-facing safety net for failures the handler did not catch with `provider.Validate(...)`.
 
-**Default behaviour**: `slog.Default()`. On Go 1.21+ that is a text handler writing to stderr; in production you typically replace it before starting the server.
+**Default behaviour**: `slog.Default()`, which writes text lines to stderr; in production you typically replace it before starting the server.
 
 **Override via `provider.WithLogger`** (already wired in `cmd/main.go`):
 
@@ -154,7 +157,7 @@ if err != nil {
 return connect.NewResponse(resp), nil
 ```
 
-**Bridging to zap or zerolog**: both libraries expose `slog.Handler` adapters (`zap.NewSlogHandler`, `slogzerolog.NewHandler` and similar). Build your bridge handler and pass `slog.New(handler)` to `provider.WithLogger`.
+**Bridging to zap or zerolog**: both libraries have `slog.Handler` adapters (for zap, the `go.uber.org/zap/exp/zapslog` package). Build your bridge handler and pass `slog.New(handler)` to `provider.WithLogger`.
 
 ## Deployment
 

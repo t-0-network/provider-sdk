@@ -6,13 +6,13 @@ The five SDKs sign and verify the same bytes, checked against `cross_test/test_v
 
 ## How Dependabot groups updates
 
-- **One weekly batch.** Every dependency, in every ecosystem, goes into one pull request, `ci-batch`, opened on Mondays. Each ecosystem uses `patterns: ["*"]`. In a group that spans ecosystems, Dependabot updates only the dependencies that match the group's patterns and opens no pull request for the others (`run_ungrouped_dependency_updates unless job.multi_ecosystem_update?` in dependabot-core). An allowlist would silently drop every dependency it does not name, and until November 2026 it did: the signing-path libraries and new dependencies got no pull request at all.
-- **Not watched, updated by hand:** `.github/tools/sumtool` (every pull request Dependabot built for it was refused, HTTP 400), `cross_test/go_helper` (a Go workspace; its versions follow `go/go.mod`), and the Python starter's floors, which are customer-facing ([`python/CLAUDE.md`](../python/CLAUDE.md)). The C# and Java starters are listed as directories of their own, because `csharp.slnx` and the Java build do not cover them (the Java starter's Gradle wrapper).
-- **Checked by hand:** the starters' Docker base images and the Buf pins (the CLI version in `.github/actions/buf-generate` and `generate-clients.yaml`, the plugins in `buf.gen.yaml`, and `buf.lock`). A `docker` entry would propose tags that are not LTS, such as Node 27 or .NET 11, and the floating tags (`node:26-alpine`, `python:3.14-slim`) already get patch releases when the image is built. Dependabot does not support Buf.
-- **Python floors stay where they are.** The `uv` entry has `versioning-strategy: increase-if-necessary`: Dependabot moves `uv.lock` and changes a requirement only when the new release falls outside it. Customers install the SDK against the floors in `python/sdk/pyproject.toml`, and before this setting Dependabot raised them to the newest release. `protoc-gen-connectrpc` is pinned exactly, so its update does change `python/pyproject.toml`; raise the `connectrpc` floor in `python/sdk/pyproject.toml` to the same version in that pull request.
+- **One weekly batch.** Every dependency, in every ecosystem, goes into one pull request, `ci-batch`, opened on Mondays. Each ecosystem uses `patterns: ["*"]`. In a group that spans ecosystems, Dependabot updates only the dependencies that match the group's patterns and opens no pull request for the others (`run_ungrouped_dependency_updates unless job.multi_ecosystem_update?` in dependabot-core). An allowlist would silently drop every dependency it does not name.
+- **Not watched, updated by hand:** `.github/tools/sumtool`, `cross_test/go_helper` (a Go workspace; its versions follow `go/go.mod`), and the Python starter's floors, which are customer-facing ([`python/CLAUDE.md`](../python/CLAUDE.md)). The C# and Java starters are listed as directories of their own, because `csharp.slnx` and the Java build do not cover them (the Java starter's Gradle wrapper).
+- **Checked by hand:** the starters' Docker base images and the Buf pins (the CLI version in `.github/actions/buf-generate` and `generate-clients.yaml`, the plugins in `buf.gen.yaml`, and `buf.lock`). A `docker` entry would propose tags that are not LTS, and the floating tags in the starters' Dockerfiles already get patch releases when the image is built. Dependabot does not support Buf.
+- **Python floors stay where they are.** The `uv` entry has `versioning-strategy: increase-if-necessary`: Dependabot moves `uv.lock` and changes a requirement only when the new release falls outside it. Customers install the SDK against the floors in `python/sdk/pyproject.toml`. `protoc-gen-connectrpc` is pinned exactly, so its update does change `python/pyproject.toml`; raise the `connectrpc` floor in `python/sdk/pyproject.toml` to the same version in that pull request.
 - **Composite actions are watched** through their own directory, `/.github/actions/*`. The `/` directory covers only `.github/workflows`.
 - **Signing-path libraries arrive in the batch.** The list is in the header of `.github/dependabot.yml`. When the batch moves one, do its audit (below) in the batch pull request. To update it on its own instead, hold it back with `@dependabot ignore <dependency-name> minor version` (or `patch version`) on the batch, and follow the audit in a pull request of its own.
-- **Release-owned pins are ignored.** The starter templates' pins of the SDK itself are ignored, because `release.yaml` updates them.
+- **The starters' pins of the SDK itself are ignored.** `release.yaml` updates the Go, Node and C# pins. The Java template keeps `+`, which `t0-init` replaces with its own version when it scaffolds ([VERSIONING.md](VERSIONING.md)).
 - **Updates wait three days** after a release (`cooldown`).
 
 ## The weekly batch
@@ -57,12 +57,7 @@ Audit every signing-path library an update moves, whether it arrives in the week
    - Pin the new tests to `cross_test/test_vectors.json` where you can.
 4. **Run all tests on the current version, with the new tests.** They must pass, which shows that they describe the current behaviour.
 5. **Update the library.** Update the lock file, and rebuild from clean.
-6. **Run all tests again.** The vector tests must pass unchanged, which shows that signatures are still byte-identical. CI runs these tests on the pull request too:
-   - Go: `go/crypto/cross_test.go`
-   - Node: `node/sdk/test/crypto.test.ts`
-   - Python: `python/sdk/tests/crypto/test_cross_vectors.py`
-   - Java: `java/sdk/src/test/java/network/t0/sdk/crypto/CrossVectorTest.java`
-   - C#: `csharp/sdk/T0.ProviderSdk.Tests/Crypto/CrossTestVectors.cs`
+6. **Run all tests again.** The vector tests must pass unchanged, which shows that signatures are still byte-identical. CI runs these tests on the pull request too. They are listed in [CROSS_LANGUAGE_TESTING.md](CROSS_LANGUAGE_TESTING.md#test-vectors).
 7. **Write it up.** For a library updated on its own, open a pull request titled `chore(deps): bump <pkg> to <ver>`. For one in the weekly batch, add the same sections to the batch pull request's description or a comment on it. The sections, in order:
    - Summary;
    - Supersedes (`#N` of a Dependabot pull request it replaces, if any);
@@ -80,8 +75,8 @@ The build and test commands for each area are in [CONTRIBUTING.md](../CONTRIBUTI
 | Go | `go/go.mod`, `go/starter/template/go.mod`, `cli/go.mod`; Dependabot does not watch `.github/tools/sumtool/go.mod` or `cross_test/go_helper/go.mod` (its `go.work` also uses `../../go`), so update them by hand, `go_helper` to match `go/go.mod` | `go list -m <pkg>` | edit `go.mod`, then `go mod tidy` |
 | Node | `node/sdk/package.json`, `node/starter/template/package.json` | `npm ls <pkg>` | `npm install <pkg>@x.y.z` |
 | Python | `python/pyproject.toml`, `python/sdk/pyproject.toml`, `python/starter/template/pyproject.toml` | `uv pip show <pkg>` or `uv tree` | edit `pyproject.toml`, then `uv sync --all-packages` |
-| Java | `java/sdk/build.gradle.kts`, `java/starter/template/build.gradle.kts` | `./gradlew :sdk:dependencyInsight --dependency <pkg>` | edit `build.gradle.kts`, then `./gradlew build` |
-| C# | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`, `csharp/starter/template/my-provider.csproj` | `dotnet list package` | `dotnet add package <pkg> -v x.y.z` |
+| Java | `java/build.gradle.kts`, `java/settings.gradle.kts`, `java/sdk/build.gradle.kts`, `java/starter/template/build.gradle.kts`, `java/gradle/wrapper/gradle-wrapper.properties`, `java/starter/template/gradle/wrapper/gradle-wrapper.properties` | `./gradlew :sdk:dependencyInsight --dependency <pkg>` | edit `build.gradle.kts`, then `./gradlew build` |
+| C# | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`, `csharp/sdk/T0.ProviderSdk.Tests/T0.ProviderSdk.Tests.csproj`, `csharp/starter/template/my-provider.csproj` | `dotnet list package` | `dotnet add package <pkg> -v x.y.z` |
 
 ## Never
 

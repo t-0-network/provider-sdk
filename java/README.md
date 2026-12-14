@@ -4,8 +4,7 @@ Java SDK for building T-0 Network payment provider integrations. The SDK provide
 
 ## Prerequisites
 
-- **Java** 17 or later
-- **Gradle** 9.x (or use the included Gradle wrapper)
+- **Java** 17 or later for the SDK. The starter project needs Java 21 or later.
 
 ## Quick Start
 
@@ -44,21 +43,10 @@ dependencies {
 
 ## Available Commands
 
-```bash
-./gradlew run              # Run the application
-./gradlew build            # Build the project
-./gradlew test             # Run tests
-```
+The commands to run, test and deploy the starter project: [starter template README](starter/template/README.md).
 
 To generate a new keypair, run `t0-init keygen` and set `PROVIDER_PRIVATE_KEY` to the private key it prints (see [`cli/README.md`](../cli/README.md)).
 
-## Deployment
-
-```bash
-docker build -t my-provider .
-docker run -p 8080:8080 --env-file .env my-provider
-```
-
 ## Troubleshooting
 
-For common issues and solutions, see the [GitHub Setup Guide](../docs/java/GITHUB_SETUP.md).
+Common problems and their fixes: the [SDK README](sdk/README.md#troubleshooting) and the [starter template README](starter/template/README.md#troubleshooting).

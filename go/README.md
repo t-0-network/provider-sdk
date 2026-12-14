@@ -79,7 +79,9 @@ func (s *ProviderServiceImplementation) AppendLedgerEntries(
 func (s *ProviderServiceImplementation) ApprovePaymentQuotes(
     ctx context.Context, req *connect.Request[networkproto.ApprovePaymentQuoteRequest],
 ) (*connect.Response[networkproto.ApprovePaymentQuoteResponse], error) {
-    return connect.NewResponse(&networkproto.ApprovePaymentQuoteResponse{}), nil
+    return connect.NewResponse(&networkproto.ApprovePaymentQuoteResponse{
+        Result: &networkproto.ApprovePaymentQuoteResponse_Accepted_{Accepted: &networkproto.ApprovePaymentQuoteResponse_Accepted{}},
+    }), nil
 }
 ```
 
@@ -178,7 +180,7 @@ The client checks the signer's output before it sends anything, and sends the si
 
 Client-streaming and server-streaming calls are signed over their first request message. The request goes out as soon as that message is sent, and later messages are not buffered. Bidirectional-streaming calls fail with `CodeUnimplemented` and send nothing.
 
-A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option): 30 seconds for most network methods, 29 for `ApprovePaymentQuotes` and `GetPaymentDetails`. The network answers within that time, so `WithTimeout` does not shorten or lengthen it. A method without the option gets the client's timeout: `WithTimeout` (30 seconds by default) for a unary call, `WithStreamTimeout` (5 minutes by default) for a stream. A deadline on the call's context replaces both, shorter or longer.
+A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option). The network answers within that time, so `WithTimeout` does not shorten or lengthen it. A method without the option gets the client's timeout: `WithTimeout` (30 seconds by default) for a unary call, `WithStreamTimeout` (5 minutes by default) for a stream. A deadline on the call's context replaces both, shorter or longer.
 
 ```go
 // A client-streaming method, called through connect.NewClient; a generated client works the same way.
@@ -225,13 +227,8 @@ A download holds up to twice the file in memory: the chunks and the joined bytes
 
 ## Examples
 
-The [starter template](starter/template/) is a complete provider: the server and handlers in `internal/handler/`, network client calls in `internal/` and `cmd/main.go`.
+The [starter template](starter/template/) is a complete provider: the handlers in `internal/handler/`, the server and the network clients in `cmd/main.go`, and the sample network calls in `internal/`.
 
 ## Development
 
-```bash
-go build ./...       # Build
-go test ./...        # Run tests
-go fmt ./...         # Format code
-go vet ./...         # Static analysis
-```
+The build and test commands are in [CONTRIBUTING.md](../CONTRIBUTING.md#build-and-test).

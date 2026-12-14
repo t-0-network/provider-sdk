@@ -14,7 +14,7 @@ Scaffold a new provider project with one command:
 curl -fsSL https://github.com/t-0-network/provider-sdk/releases/latest/download/start.sh | sh -s -- --lang=csharp my-provider
 ```
 
-All flags and the install-only form: [cli/README.md](../cli/README.md). What `init` creates: [starter template README](starter/template/README.md).
+All flags and the install-only form: [cli/README.md](../cli/README.md). What `init` creates, and how to run, test, deploy and troubleshoot it: [starter template README](starter/template/README.md).
 
 ## Installation
 
@@ -30,7 +30,7 @@ dotnet add package T0.ProviderSdk
 var signer = Signer.FromHex(privateKeyHex);
 var options = new NetworkClientOptions
 {
-    BaseUrl = "https://api.t-0.network",      // the default
+    BaseUrl = NetworkClientOptions.DefaultBaseUrl, // required: the SDK sets no default
     Timeout = TimeSpan.FromSeconds(30),       // unary calls, the default
     StreamTimeout = TimeSpan.FromMinutes(5),  // client and server streams, whole call, the default
 };
@@ -42,7 +42,7 @@ var client = NetworkClient.Create(options, signer, invoker => new NetworkService
 await client.UpdateQuoteAsync(request, deadline: DateTime.UtcNow.AddMinutes(1));
 ```
 
-A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option): 30 seconds for most network methods, 29 for `ApprovePaymentQuotes` and `GetPaymentDetails`. The network answers within that time, so `Timeout` does not shorten or lengthen it. A method without the option gets the client's timeout: `Timeout` for a unary call, `StreamTimeout` for a stream. A deadline on the call replaces both, shorter or longer.
+A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option). The network answers within that time, so `Timeout` does not shorten or lengthen it. A method without the option gets the client's timeout: `Timeout` for a unary call, `StreamTimeout` for a stream. A deadline on the call replaces both, shorter or longer.
 
 ## Custom signer
 
@@ -63,7 +63,7 @@ The client checks the output before it sends anything. A signature that is not 6
 public key that is not 65 bytes uncompressed, or an exception from the signer fails the call with
 Internal `signing the request failed: <message>`.
 
-`ISigner`, the signer interface of v1.2, is obsolete but still works: `Signer` implements it, the
+`ISigner` is obsolete but still works: `Signer` implements it, the
 server registers its signer as it, and every client factory and `SigningDelegatingHandler` take one
 through obsolete overloads that sign with the same checks. New code passes a `SignFn` or a `Signer`.
 
@@ -88,27 +88,3 @@ var (metadata, data) = await KycFiles.DownloadFileAsync(files, new DownloadFileR
 ```
 
 A download holds up to twice the file in memory: the chunks and the joined bytes. A 50 MiB file can take 100 MiB. One transfer uses the stream timeout (5 minutes) unless the caller sets a longer `deadline` on the call, or a longer `StreamTimeout` on the client.
-
-## Available Commands
-
-```bash
-dotnet run                 # Run the application
-dotnet build               # Build the project
-dotnet test                # Run tests
-```
-
-## Deployment
-
-```bash
-docker build -t my-provider .
-docker run -p 8080:8080 --env-file .env my-provider
-```
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| `PROVIDER_PRIVATE_KEY is not set. Check your .env file.` | `.env` is generated with a fresh key next to the `.csproj`; run from that directory. To generate a new key, run `t0-init keygen` and set `PROVIDER_PRIVATE_KEY` to the private key it prints (see [`cli/README.md`](../cli/README.md)) |
-| Signature verification failures | Ensure system clock is synchronized (NTP); timestamps outside the allowed window are rejected ([rules](../docs/CROSS_SDK_RULES.md)) |
-| gRPC connection refused | Verify `TZERO_ENDPOINT` is correct and reachable |
-| Port already in use | Change `PORT` in `.env` or stop the conflicting process |

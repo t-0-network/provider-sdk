@@ -30,10 +30,16 @@ my-provider/
 ├── Program.cs                   # Entry point
 ├── Config.cs                    # Reads the environment variables below
 ├── Listening.cs                 # Prints the listening line once the server has started
+├── ConfigTests.cs               # Tests of Config.cs
+├── SubmitPaymentTests.cs        # Tests of the payment submission sample
+├── AssemblyInfo.cs              # Test settings: the tests run one at a time
 ├── my-provider.csproj           # Build configuration
 ├── appsettings.json             # ASP.NET Core configuration
+├── README.md                    # This file
 ├── .env                         # Your configuration (git-ignored)
 ├── .env.example                 # Example environment file
+├── .gitignore                   # Files Git ignores
+├── .dockerignore                # Files left out of the Docker build
 └── Dockerfile                   # Docker deployment
 ```
 
@@ -130,4 +136,4 @@ docker run -p 8080:8080 --env-file .env my-provider
 
 ## SDK Reference
 
-For direct SDK usage (without the starter), see the [C# SDK documentation](https://github.com/t-0-network/provider-sdk/tree/master/csharp/sdk).
+For direct SDK usage (without the starter), see the [C# SDK documentation](https://github.com/t-0-network/provider-sdk/tree/master/csharp).

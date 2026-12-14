@@ -37,8 +37,11 @@ my-provider/
 │   └── confirm_funds_received.py            # Phase 3A: confirm funds received
 ├── tests/                                   # Unit tests (uv run pytest)
 ├── Dockerfile                               # Docker configuration
+├── .dockerignore                            # Files left out of the Docker build
 ├── .env                                     # Environment variables (with generated keys)
 ├── .env.example                             # Example environment file
+├── .gitignore                               # Keeps .env, .venv/ and build output out of Git
+├── README.md                                # This file
 └── pyproject.toml                           # Project dependencies
 ```
 
@@ -130,13 +133,14 @@ async def pay_out(self, request, ctx):
     return validate(PayoutResponse(...))
 ```
 
-On success `validate()` returns the same instance. On failure it raises `ConnectError(Code.INTERNAL, "response validation failed: <details>")` — the exact shape the SDK's safety-net interceptor would emit, so propagating the error keeps wire behavior identical. Catch it locally if you want to log context or convert to a domain-level error.
+On success `validate()` returns the same instance. On failure it raises `ConnectError(Code.INTERNAL, "response validation failed: <details>")`, or `ConnectError(Code.INTERNAL, "response validation error: <cause>")` when protovalidate cannot compile or evaluate a rule — the exact shape the SDK's safety-net interceptor would emit, so propagating the error keeps wire behavior identical. Catch it locally if you want to log context or convert to a domain-level error.
 
 ## Configuring logging
 
 The SDK emits structured `error`-level log lines for events that would otherwise be silent to your code:
 
 1. **Response validation failures** — when a handler returns a message that fails its `buf.validate` rules, the SDK's safety-net interceptor still produces a `Code.INTERNAL` wire response, but first writes a log record with `rpc_method`, `response_type`, `violations`, and `sdk_version` in the `extra` fields. Call `validate(resp)` inside the handler (see above) if you want the failure raised on your own stack frame instead.
+2. **Rules protovalidate cannot evaluate**: when protovalidate cannot compile or evaluate a rule of the returned message, the interceptor produces a `Code.INTERNAL` wire response ("response validation error: <cause>"), but first writes a log record with `rpc_method`, `response_type`, `error` and `sdk_version` in the `extra` fields.
 
 ### Default logger
 
@@ -169,11 +173,19 @@ app = new_asgi_app(
 import logging
 import structlog
 
+
+def merge_extra(logger, method_name, event_dict):
+    event_dict.update(event_dict.pop("extra", {}))
+    return event_dict
+
+
 structlog.configure(
     processors=[
         structlog.contextvars.merge_contextvars,
         structlog.processors.add_log_level,
         structlog.processors.TimeStamper(fmt="iso"),
+        structlog.stdlib.PositionalArgumentsFormatter(),
+        merge_extra,
         structlog.processors.JSONRenderer(),
     ],
     wrapper_class=structlog.stdlib.BoundLogger,
@@ -189,7 +201,7 @@ app = new_asgi_app(
 )
 ```
 
-The structured fields in the SDK's log call (`extra={...}`) become first-class keys in your JSON output, so log scrapers can match on `rpc_method` / `response_type` etc.
+structlog keeps the fields of the SDK's log call (`extra={...}`) under one `extra` key, and the message argument under `positional_args`. `PositionalArgumentsFormatter()` puts the argument into the message, and `merge_extra` moves the fields to the top level of the JSON output, so log scrapers can match on `rpc_method`, `response_type` and the other fields.
 
 ## Deployment
 
@@ -203,7 +215,7 @@ docker run -p 8080:8080 --env-file .env my-provider
 
 ## SDK Reference
 
-For direct SDK usage (without the starter), see the [Python SDK documentation](https://github.com/t-0-network/provider-sdk/tree/master/python/sdk).
+For direct SDK usage (without the starter), see the [Python SDK documentation](https://github.com/t-0-network/provider-sdk/blob/master/python/README.md).
 
 ## Troubleshooting
 

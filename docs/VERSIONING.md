@@ -30,8 +30,8 @@ A constant compiled or bundled into the SDK, so the running server can report wh
 |---|---|---|---|
 | **Go** | `go/go.mod` (module path; tagged via git, not edited at release time) | `go/starter/template/go.mod` line 9 — `github.com/t-0-network/provider-sdk/go vX.Y.Z` (exact, rewritten by release) | `go/sdkversion/version.go` — `const Version = "X.Y.Z"` |
 | **Node** | `node/sdk/package.json` — `"version"` | `node/starter/template/package.json` — `"@t-0/provider-sdk": "^X.Y.Z"` (caret, rewritten by release) | `node/sdk/src/version.ts` — `export const SDK_VERSION = "X.Y.Z"` |
-| **Python** | `python/sdk/pyproject.toml` — `version =` | `python/starter/template/pyproject.toml` — `t0-provider-sdk>=1.4.2` (floor, **NOT bumped** by release; raised by hand when the template needs a newer SDK) | `python/sdk/src/t0_provider_sdk/_version.py` — `__version__ = "X.Y.Z"` |
-| **Java** | `java/gradle.properties` — `version=X.Y.Z` | `java/starter/template/build.gradle.kts` — `provider-sdk:+` (latest, **NOT bumped**) | `java/sdk/src/main/resources/META-INF/sdk-version.properties` — `sdk.version=X.Y.Z` (classpath resource) |
+| **Python** | `python/sdk/pyproject.toml` — `version =` | `python/starter/template/pyproject.toml` — `t0-provider-sdk>=X.Y.Z` (floor, **NOT bumped** by release; raised by hand when the template needs a newer SDK) | `python/sdk/src/t0_provider_sdk/_version.py` — `__version__ = "X.Y.Z"` |
+| **Java** | `java/gradle.properties` — `version=X.Y.Z` | `java/starter/template/build.gradle.kts` — `provider-sdk:+` (**NOT bumped** by release; a released `t0-init` replaces `+` with its own version when it scaffolds a project, see [`cli/scaffold.go`](../cli/scaffold.go)) | `java/sdk/src/main/resources/META-INF/sdk-version.properties` — `sdk.version=X.Y.Z` (classpath resource) |
 | **C#** | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj` — `<Version>` | `csharp/starter/template/my-provider.csproj` — `T0.ProviderSdk" Version="X.Y.Z"` (rewritten by release) | none of its own: `HealthServiceImpl.LoadSdkVersion()` reads the assembly's `AssemblyInformationalVersionAttribute`, which MSBuild fills from the `.csproj` `<Version>` (column A) |
 
 ---
@@ -44,8 +44,8 @@ When a new SDK is published, customer projects scaffolded from the starter shoul
 |---|---|---|---|
 | **Exact pin, rewritten on release** | Go (`vX.Y.Z`), C# (embedded `Version="X.Y.Z"`) | The template literally references one version. The release workflow rewrites the line. | A customer who scaffolded **before** the bump keeps the old version until they re-scaffold or manually edit `go.mod`. |
 | **Caret range, rewritten on release** | Node (`^X.Y.Z`) | Range allows minor/patch updates within the same major; release rewrites the floor. | `npm install` after a minor bump pulls the new version automatically. Re-scaffolding is unnecessary for minor/patch. |
-| **Floor only, NOT rewritten** | Python (`>=0.1.0`) | Lower bound only. `uv sync` / `pip install` always resolves to the newest published version. | Customers always get the latest by default. The template never has to be re-released to bump SDK pins. |
-| **Floating latest, NOT rewritten** | Java (`+`) | Gradle resolves to the newest published artifact every build. | Same as Python — but reproducibility relies on a lock file or pinning manually in their own `build.gradle.kts` if they want determinism. |
+| **Floor only, NOT rewritten** | Python (`>=X.Y.Z`) | Lower bound only. `uv sync` / `pip install` always resolves to the newest published version. | Customers always get the latest by default. The template never has to be re-released to bump SDK pins. |
+| **Exact pin, set by `t0-init` at scaffold time** | Java (`+` in the template) | The template keeps `+`. A released `t0-init` replaces it with its own version when it scaffolds a project. | A scaffolded project keeps the SDK version of the `t0-init` that created it until the customer edits `build.gradle.kts`. |
 
 Trade-off: exact-pin gives reproducible scaffolds at the cost of stale starters; floor/floating gives auto-upgrade at the cost of non-deterministic generation. We don't try to unify the strategies — we follow the convention of each ecosystem.
 
@@ -57,8 +57,8 @@ What a customer runs to pick up a new SDK version:
 |---|---|---|
 | Go | `go/starter/template/go.mod` line 9: `github.com/t-0-network/provider-sdk/go vX.Y.Z` (exact) | `go get -u github.com/t-0-network/provider-sdk/go && go mod tidy` |
 | Node | `node/starter/template/package.json`: `"@t-0/provider-sdk": "^X.Y.Z"` (caret) | `npm install` (lockfile bump within same major) |
-| Python | `python/starter/template/pyproject.toml`: `"t0-provider-sdk>=1.4.2"` (floor) | `uv sync` (always picks latest) |
-| Java | `java/starter/template/build.gradle.kts`: `provider-sdk:+` (latest) | `./gradlew build --refresh-dependencies` |
+| Python | `python/starter/template/pyproject.toml`: `"t0-provider-sdk>=X.Y.Z"` (floor) | `uv sync` (always picks latest) |
+| Java | `java/starter/template/build.gradle.kts`: `provider-sdk:+`, which a released `t0-init` replaces with its own version (exact) | edit the version in `build.gradle.kts` |
 | C# | `csharp/starter/template/my-provider.csproj`: pinned per release | re-scaffold or edit `.csproj` |
 
 ---

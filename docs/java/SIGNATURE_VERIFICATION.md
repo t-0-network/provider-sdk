@@ -79,7 +79,7 @@ Removing path 1 silently breaks every caller whose signing wiring is above the f
 
 In both cases the failure surfaces only as `UNAUTHENTICATED` responses for one class of caller, not the other — the kind of stealth breakage that is hard to attribute and easy to misdiagnose.
 
-GitHub issue [#89](https://github.com/t-0-network/provider-sdk/issues/89) raised concern that the framed path looked like dead code because most SDK clients shipped in this repo sign unframed. The audit was incomplete — it considered only same-repo SDK clients and missed the network's gRPC-protocol path, which signs framed bodies. Additionally, the C# SDK's `SigningDelegatingHandler` signs the framed body (it sits below the gRPC framer in the HttpClient pipeline), so it also exercises the framed path. Both framings are required.
+The C# SDK's `SigningDelegatingHandler` signs the framed body (it sits below the gRPC framer in the HttpClient pipeline), so it exercises the framed path.
 
 ## Conditions under which simplification would be safe
 
@@ -95,4 +95,3 @@ Until that confirmation is gathered for a sustained window with metrics, the dua
 
 - `java/sdk/src/main/java/network/t0/sdk/provider/SignatureVerificationInterceptor.java` — `verifySignature`, `reconstructGrpcFrame`
 - `java/sdk/src/main/java/network/t0/sdk/network/NetworkClient.java` — `SigningClientInterceptor`, where the Java SDK signs above the framer
-- GitHub issue (closed as no-op after investigation): https://github.com/t-0-network/provider-sdk/issues/89

@@ -45,9 +45,8 @@ All SDKs share a unified version managed via git tags (`vX.Y.Z`). The version li
 ## Workflows
 
 - **release.yaml** — Triggered manually. Bumps version, creates tags + GitHub Release.
-- **publish.yaml** — Triggered by tag push. Publishes to npm, PyPI, Maven Central, Go Module Proxy.
-- **proto_sync.yaml** — Syncs proto files from upstream proto source.
-- **generate-clients.yaml** — Regenerates `go/api/` from the protos and commits it.
+- **publish.yaml** — Triggered by tag push. Publishes to npm, PyPI, Maven Central and NuGet, pushes the `go/vX.Y.Z` module tag, and uploads the t0-init binaries to the GitHub Release.
+- **generate-clients.yaml** — Runs on the proto sync pull requests from the backend. Regenerates `go/api/` from the protos and commits it to that pull request.
 
 ## Starter Templates
 
@@ -60,7 +59,7 @@ All starter templates are buildable standalone projects using `my-provider` as t
 Only `go/api/` is committed. The Node, Python and C# protobuf code is generated in each checkout by `scripts/buf-generate.sh`.
 
 - After cloning, and in a new worktree, run `scripts/buf-generate.sh` once. It generates the code and turns on the Git hooks in `.githooks/`, which then run it after every checkout, pull and rebase.
-- Before building or testing the Node, Python or C# SDK, run `scripts/buf-generate.sh` if you are not sure the code is current; it does nothing when no proto changed.
+- Before building or testing the Node, Python or C# SDK, run `scripts/buf-generate.sh` if you are not sure the code is current; it does nothing when none of its inputs changed (the protos, the Buf configuration, `python/uv.lock` and the script itself).
 - Never edit or commit the generated files. After changing a proto, regenerate the committed `go/api/` with `buf generate` from the root.
 
 Prerequisites and details: [CONTRIBUTING.md, "Generated code"](CONTRIBUTING.md#generated-code).
@@ -90,9 +89,9 @@ cd cross_test/go_helper && go build -o go_helper .   # Rebuild helper
 cd cross_test/go_helper && go vet ./... && go test ./... # Helper's verifier + Go client against it
 cd go && go vet ./... && go test -race ./...          # Go
 cd node/sdk && npm ci && npm run build && npm test    # Node (includes cross-tests)
-cd python && uv run pytest tests/cross_test/ -v       # Python ↔ Go
-cd csharp && dotnet test --filter "CrossServerTests"  # C# ↔ Go
-cd java && ./gradlew :sdk:test --tests "*.CrossServerTests" # Java ↔ Go
+cd python && uv run pytest tests/cross_test/ sdk/tests/crypto/test_cross_vectors.py -v  # Python ↔ Go, vectors
+cd csharp && dotnet test --filter "FullyQualifiedName~CrossTest"  # C# ↔ Go, vectors
+cd java && ./gradlew :sdk:test --tests "*.CrossServerTests" --tests "*.ProbeTest" --tests "*.ClientProbeTest" --tests "*.CrossVectorTest" # Java ↔ Go, vectors
 ```
 
 ## Signature Protocol

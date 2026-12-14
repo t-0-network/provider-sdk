@@ -5,11 +5,11 @@ This repository holds the T-0 Network provider SDKs for Go, TypeScript, Python, 
 ## Prerequisites
 
 - [buf](https://buf.build/docs/installation/), for protobuf code generation
-- [Go](https://go.dev/dl/) 1.27+
-- [Node.js](https://nodejs.org/) 22.12+, with npm
-- [Python](https://www.python.org/downloads/) 3.13+ with [uv](https://docs.astral.sh/uv/)
-- [Java](https://adoptium.net/) 17+ (the Gradle wrapper is included)
-- [.NET](https://dotnet.microsoft.com/download) 10 SDK
+- [Go](https://go.dev/dl/), at least the version in the `go` line of `go/go.mod`
+- [Node.js](https://nodejs.org/) with npm, a version that `engines` in `node/sdk/package.json` allows
+- [Python](https://www.python.org/downloads/) with [uv](https://docs.astral.sh/uv/), a version that `requires-python` in `python/sdk/pyproject.toml` allows
+- A [Java](https://adoptium.net/) JDK of at least the version that `java/starter/template/build.gradle.kts` compiles for, because `./gradlew build` in `java/` also builds the starter template (the Gradle wrapper is included)
+- The [.NET](https://dotnet.microsoft.com/download) SDK for the `<TargetFramework>` in `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`
 
 ## After cloning
 
@@ -37,6 +37,7 @@ csharp/         C# SDK + starter template
 cross_test/     Cross-language test vectors + shared Go helper
 scripts/        buf-generate.sh: generates the Node, Python and C# protobuf code
 .githooks/      Runs scripts/buf-generate.sh after checkout, pull and rebase
+.github/        CI, release and publish workflows, composite actions, tools/sumtool
 docs/           Design and process documentation
 ```
 
@@ -72,7 +73,7 @@ All SDKs check their crypto against the vectors in `cross_test/test_vectors.json
 cd cross_test/go_helper && go build -o go_helper . && go vet ./... && go test ./...
 ```
 
-The suites above run the cross tests: Python in `tests/cross_test/`, Java in `CrossServerTests`, and Node and C# as part of their default suites. In CI they fail rather than skip when the helper is missing. [docs/CROSS_LANGUAGE_TESTING.md](docs/CROSS_LANGUAGE_TESTING.md) covers the vectors, the helper's commands and the steps for adding an SDK.
+The suites above run the cross tests too. In CI they fail rather than skip when the helper is missing. [docs/CROSS_LANGUAGE_TESTING.md](docs/CROSS_LANGUAGE_TESTING.md) covers the vectors, the helper's commands and the steps for adding an SDK.
 
 ## Definition of done
 
@@ -86,7 +87,7 @@ Before you open a pull request, check that:
 ## Rules that are easy to break
 
 - **Sign and verify raw wire bytes.** Protobuf encoding is not canonical, so re-encoding a parsed message gives different bytes. Never sign or verify re-serialized output, in any language.
-- **Java's two verification paths are both required.** The Java provider accepts a signature over the unframed message or over the gRPC-framed body, because the network signs either one depending on its transport. See [docs/java/SIGNATURE_VERIFICATION.md](docs/java/SIGNATURE_VERIFICATION.md).
+- **Every provider server accepts both gRPC framings.** A gRPC request verifies whether its signature covers the framed body or the message without its 5-byte prefix, because the network signs either one depending on its transport (rule V6 in [docs/CROSS_SDK_RULES.md](docs/CROSS_SDK_RULES.md)). How Java does it: [docs/java/SIGNATURE_VERIFICATION.md](docs/java/SIGNATURE_VERIFICATION.md).
 - **In a stream, only the first message is signed, and it is sent at once.** Never buffer a stream to sign it. Every SDK follows [docs/STREAMING.md](docs/STREAMING.md).
 - **Every place that holds the version is listed in the release workflows.** If you add one, add it to `release.yaml` and `publish.yaml` too. See [docs/VERSIONING.md](docs/VERSIONING.md).
 - **Dependencies follow [docs/DEPENDENCY_UPDATES.md](docs/DEPENDENCY_UPDATES.md).** Dependabot puts every update into one weekly pull request. A dependency on the signing path gets an audit, in that pull request or in one of its own.
@@ -137,5 +138,5 @@ Maintainers release only from GitHub Actions. They run the Release workflow (`re
 - Go: [go/README.md](go/README.md)
 - TypeScript: [node/sdk/README.md](node/sdk/README.md)
 - Python: [python/README.md](python/README.md), [docs/python/ARCHITECTURE.md](docs/python/ARCHITECTURE.md), [docs/python/PITFALLS.md](docs/python/PITFALLS.md)
-- Java: [java/README.md](java/README.md), [java/sdk/README.md](java/sdk/README.md), [docs/java/](docs/java/) (signature verification, proto schemas, GitHub and Maven Central setup, past issues)
+- Java: [java/README.md](java/README.md), [java/sdk/README.md](java/sdk/README.md), [docs/java/](docs/java/) (signature verification, proto schemas, GitHub and Maven Central setup)
 - C#: [csharp/README.md](csharp/README.md), [docs/csharp/ARCHITECTURE.md](docs/csharp/ARCHITECTURE.md), [docs/csharp/QUICKSTART.md](docs/csharp/QUICKSTART.md)

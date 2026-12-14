@@ -81,7 +81,7 @@ sequenceDiagram
     participant Net as T-0 Network
 
     App->>CC: RPC call (e.g., update_quote)
-    CC->>SC: post() or stream()
+    CC->>SC: stream()
     SC->>SC: timestamp_ms = current time
     SC->>SC: digest = Keccak256(body ∥ LE_u64(timestamp_ms))
     SC->>SC: signature, pub_key = sign(digest)
@@ -94,7 +94,7 @@ sequenceDiagram
     CC-->>App: Decoded response
 ```
 
-**What is signed:** the content type decides it, not the method that carries the call. The wrapper signs the first envelope as sent for `application/connect+*`, `application/grpc` and `application/grpc+*`, which covers Connect streams and every gRPC call. It signs the whole body for anything else, which is a Connect unary call. Which method carries a Connect unary call is a detail of the connectrpc version, and the signature is the same either way.
+**What is signed:** the content type decides it, not the method that carries the call. The wrapper signs the first envelope as sent for `application/connect+*`, `application/grpc` and `application/grpc+*`, which covers Connect streams and every gRPC call. It signs the whole body for anything else, which is a Connect unary call. Which method of the HTTP client carries a call is a detail of connectrpc.
 
 **Streaming requests:** for a client-streaming call, ConnectRPC hands `stream()` an iterator of envelopes, one per message. The wrapper signs the first envelope as soon as it is available, sends at once and forwards the rest unbuffered. See [docs/STREAMING.md](../STREAMING.md#when-the-request-is-sent).
 

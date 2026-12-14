@@ -20,8 +20,6 @@ npm install @t-0/provider-sdk
 
 Requires Node.js 22.12 or newer.
 
-The starter template uses TypeScript 7. Your project does not have to: the SDK also works with TypeScript 5.9.
-
 ## Usage
 
 ### Provider Service
@@ -78,7 +76,7 @@ const server = http.createServer(
 server.listen(3000);
 ```
 
-`createHandler` composes the full middleware chain in one call: signature validation (raw byte capture), Connect-Node adapter, and service registration with signature verification.
+`createHandler` does in one call what `nodeAdapter(createService(...))` does.
 
 <details>
 <summary>Manual composition (advanced)</summary>
@@ -93,7 +91,7 @@ const server = http.createServer(
 );
 ```
 
-`createService` registers your handlers, each of which verifies the signature of a request before anything reads its body, and `nodeAdapter` bridges the RPC transport to Node.js HTTP. `signatureValidation`, which earlier versions needed around the adapter, now returns the handler unchanged and is deprecated.
+`createService` registers your handlers, each of which verifies the signature of a request before anything reads its body, and `nodeAdapter` bridges the RPC transport to Node.js HTTP. `signatureValidation` is deprecated: it returns the handler unchanged.
 </details>
 
 ### Standalone Request Decoding
@@ -262,7 +260,7 @@ const kmsClient = createClient(kmsSigner, endpoint, NetworkService);
 
 ### Streaming and timeouts
 
-Client- and server-streaming calls are signed over their first request message only, and the request goes out as soon as that message is available. A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option): 30 seconds for most network methods, 29 for `ApprovePaymentQuotes` and `GetPaymentDetails`. The network answers within that time, so the client's `timeoutMs` and `streamTimeoutMs` do not shorten or lengthen it. A method without the option gets the client's timeout: `timeoutMs` (30 seconds by default, `DEFAULT_TIMEOUT_MS`) for a unary call, `streamTimeoutMs` (5 minutes by default, `DEFAULT_STREAM_TIMEOUT_MS`) for a streaming call, which includes the wait for the first message. A call's own `timeoutMs` replaces both, shorter or longer; one of 0 or less fails the call at once with `deadline_exceeded`, and nothing is sent. A configured `timeoutMs` or `streamTimeoutMs` is greater than 0 and at most 2147483647 ms (`MAX_TIMEOUT_MS`), the limit of Node's timers. Bidirectional streams are refused with `unimplemented` before anything is sent.
+Client- and server-streaming calls are signed over their first request message only, and the request goes out as soon as that message is available. A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option). The network answers within that time, so the client's `timeoutMs` and `streamTimeoutMs` do not shorten or lengthen it. A method without the option gets the client's timeout: `timeoutMs` (30 seconds by default, `DEFAULT_TIMEOUT_MS`) for a unary call, `streamTimeoutMs` (5 minutes by default, `DEFAULT_STREAM_TIMEOUT_MS`) for a streaming call, which includes the wait for the first message. A call's own `timeoutMs` replaces both, shorter or longer; one of 0 or less fails the call at once with `deadline_exceeded`, and nothing is sent. A configured `timeoutMs` or `streamTimeoutMs` is greater than 0 and at most 2147483647 ms (`MAX_TIMEOUT_MS`), the limit of Node's timers. Bidirectional streams are refused with `unimplemented` before anything is sent.
 
 ```ts
 import { createClient, NetworkService, WireFormat } from "@t-0/provider-sdk";
@@ -300,10 +298,6 @@ A download holds up to twice the file in memory: the chunks and the joined bytes
 
 ## Development
 
-```bash
-npm ci               # Install dependencies
-npm run build        # Build (ESM + CJS dual output)
-npm test             # Run tests
-```
+The build and test commands are in [CONTRIBUTING.md](../../CONTRIBUTING.md#build-and-test).
 
 The package ships an ES module build (`lib/esm/`, from `tsconfig.esm.json`) and a CommonJS build (`lib/cjs/`, from `tsconfig.cjs.json`), and its `exports` map routes `import` and `require` to them. secp256k1 comes from `@noble/curves`, and Keccak-256 from `@noble/hashes`.

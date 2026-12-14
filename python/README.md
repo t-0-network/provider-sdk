@@ -16,7 +16,7 @@ Scaffold a new provider project with one command:
 curl -fsSL https://github.com/t-0-network/provider-sdk/releases/latest/download/start.sh | sh -s -- --lang=python my_provider
 ```
 
-All flags and the install-only form: [cli/README.md](../cli/README.md). What `init` creates: [starter template README](starter/template/README.md).
+All flags and the install-only form: [cli/README.md](../cli/README.md). What `init` creates, and how to run and deploy it: [starter template README](starter/template/README.md).
 
 ## Installation
 
@@ -38,15 +38,23 @@ The default generated project uses async ASGI (uvicorn). If you prefer a synchro
 
 ```python
 from t0_provider_sdk.api.tzero.v1.payment.provider_connect import ProviderServiceWSGIApplication
+from t0_provider_sdk.api.tzero.v1.payment_intent.beneficiary_connect import BeneficiaryServiceWSGIApplication
+from t0_provider_sdk.api.tzero.v1.payment_intent.pay_in_provider_connect import PayInProviderServiceWSGIApplication
 from t0_provider_sdk.provider import handler_sync, new_wsgi_app
+from provider.handler.payment_intent_beneficiary_sync import BeneficiaryServiceSyncImplementation
+from provider.handler.payment_intent_pay_in_sync import PayInProviderServiceSyncImplementation
 from provider.handler.payment_sync import ProviderServiceSyncImplementation
 
 
-def create_provider_app(config, network_client_sync):
-    service = ProviderServiceSyncImplementation(network_client_sync)
+def create_provider_app(config, network_client_sync, payment_intent_client_sync):
+    provider_service = ProviderServiceSyncImplementation(network_client_sync)
+    pay_in_service = PayInProviderServiceSyncImplementation(payment_intent_client_sync)
+    beneficiary_service = BeneficiaryServiceSyncImplementation()
     return new_wsgi_app(
         config.network_public_key,
-        handler_sync(ProviderServiceWSGIApplication, service),
+        handler_sync(ProviderServiceWSGIApplication, provider_service),
+        handler_sync(PayInProviderServiceWSGIApplication, pay_in_service),
+        handler_sync(BeneficiaryServiceWSGIApplication, beneficiary_service),
     )
 ```
 
@@ -57,6 +65,7 @@ Expose the application at module level and run with a WSGI server (`pip install 
 from provider.config import load_config
 from provider.main import create_provider_app
 from t0_provider_sdk.api.tzero.v1.payment.network_connect import NetworkServiceClientSync
+from t0_provider_sdk.api.tzero.v1.payment_intent.network_connect import PaymentIntentServiceClientSync
 from t0_provider_sdk.network.client import new_service_client_sync
 
 config = load_config()
@@ -65,14 +74,19 @@ network_client_sync = new_service_client_sync(
     NetworkServiceClientSync,
     base_url=config.tzero_endpoint,
 )
-app = create_provider_app(config, network_client_sync)
+payment_intent_client_sync = new_service_client_sync(
+    config.provider_private_key,
+    PaymentIntentServiceClientSync,
+    base_url=config.tzero_endpoint,
+)
+app = create_provider_app(config, network_client_sync, payment_intent_client_sync)
 ```
 
 ```bash
 gunicorn provider.wsgi:app --bind 0.0.0.0:8080
 ```
 
-The sync variant uses `payment_sync.py` -- implement the same RPC methods as regular `def` functions instead of `async def`.
+The sync variant uses the `_sync.py` handlers in `src/provider/handler/`: implement the same RPC methods as regular `def` functions instead of `async def`.
 
 ## Streaming and timeouts
 
@@ -139,31 +153,15 @@ network_client = new_service_client(
 )
 ```
 
-Before a request is sent, the client checks what a `SignFn` returned: a signature of 64 or 65 bytes, sent as it is, then the 65-byte uncompressed public key. A failed check, or an exception of the function, fails the call with `INTERNAL` "signing the request failed: <cause>". The `sign_fn=` keyword still works, with `None` or `""` as the first argument; a key and a signer given together raise `ValueError`.
-
-## Available Commands
-
-```bash
-uv run python -m provider.main    # Start the provider server
-uvx ruff check .                  # Lint (ruff is not a project dependency)
-```
-
-## Deployment
-
-```bash
-docker build -t my-provider .
-docker run --env-file .env -p 8080:8080 my-provider
-```
+Before a request is sent, the client checks what a `SignFn` returned: a signature of 64 or 65 bytes, sent as it is, then the 65-byte uncompressed public key. A failed check, or an exception of the function, fails the call with `INTERNAL` "signing the request failed: <cause>". `sign_fn=` is the same as passing the signer first, and needs `None` or `""` as the first argument; a key and a signer given together raise `ValueError`.
 
 ## Troubleshooting
 
-**`PROVIDER_PRIVATE_KEY is not set in .env`** -- `.env` is generated with a fresh key next to `pyproject.toml`; run commands from that directory. To generate a new key, run `t0-init keygen` and set `PROVIDER_PRIVATE_KEY` to the private key it prints (see [`cli/README.md`](../cli/README.md)).
+**`ERROR: PROVIDER_PRIVATE_KEY is not set`** -- `.env` is generated with a fresh key next to `pyproject.toml`; run commands from that directory. To generate a new key, run `t0-init keygen` and set `PROVIDER_PRIVATE_KEY` to the private key it prints (see [`cli/README.md`](../cli/README.md)).
 
-**`ModuleNotFoundError: No module named 'provider'`** -- Run `uv sync` in the generated project directory. The project uses a `src/` layout that requires installation.
+**`ModuleNotFoundError: No module named 'provider'`** and other errors of a generated project: see [Troubleshooting in the starter template README](starter/template/README.md#troubleshooting).
 
 **Signature verification failures** -- Ensure the server clock is synchronized (NTP). Timestamps outside the allowed window are rejected ([rules](../docs/CROSS_SDK_RULES.md)). Verify that `NETWORK_PUBLIC_KEY` matches the key provided by the T-0 team.
-
-**ConnectRPC PyPI package** -- The package is `connectrpc` (renamed from `connect-python` at v0.10.0). The SDK's `pyproject.toml` pins `connectrpc>=0.13.0`, which resolves to the official runtime. Earlier docs warned about a squatted v0.0.1 on the same PyPI name; that release pre-dates 0.9.0 and the pin skips it.
 
 **`ImportError: cannot import name 'api_pb' from 'protobuf.wkt'`** or **`TypeError: MethodInfo.__init__() missing 1 required keyword-only argument: 'stream_type'`** -- SDK 1.3.1 and older do not work with connectrpc 0.13 or protobuf-py 0.7, which a fresh install picks. Upgrade the SDK. If you can't upgrade yet, add `connectrpc<0.13` and `protobuf-py<0.7` to your project's dependencies.
 

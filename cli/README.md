@@ -30,7 +30,7 @@ Without arguments, the script installs `t0-init` permanently and prints the veri
 t0-init init --lang=<language> <project-name>
 ```
 
-The project name is lowercased and reduced to `[a-z0-9_-]`; after any leading `-` or `_`, the first character must be a letter. Flags go before or after the name.
+The project name is trimmed and lowercased, spaces become `-`, and characters outside `[a-z0-9_-]` are dropped. The result must start with a letter and end with a letter or digit. Flags go before or after the name.
 
 | `--lang` | Language-specific flag | Run command printed by `init` |
 |---|---|---|
@@ -50,7 +50,7 @@ Optional for every language:
 ## What you get
 
 - The template for the language with every `my-provider` and `MyProvider` literal replaced by your project name and its PascalCase form, in file names as well as file contents.
-- `.gitignore`, from the template's `dot-gitignore`.
+- `.gitignore`, from the template's `dot-gitignore`, and `.dockerignore`, from `dot-dockerignore` when the template ships that name.
 - `.env` with mode `0600`: `.env.example` with `PROVIDER_PRIVATE_KEY=` set to a freshly generated key and the matching public key recorded in the comment block below it.
 - The public key printed on the terminal -- share it with the T-0 team to register your provider.
 - Next steps printed on the terminal: `cd` into the project, then the run command from the table above.
@@ -67,4 +67,4 @@ It prints `Private key: 0x...` and `Public key:  0x04...`. Put the private key i
 
 ## Maintainer notes
 
-`cli/` is the upstream of the unified CLI for every t-0 product repository. [`cli_sync.yaml`](../.github/workflows/cli_sync.yaml) copies the files listed in `.github/workflows/cli-sync-config/<product>.yaml` into each product repository as a pull request, so anything product-shaped stays behind `CLIConfig` in `config.go`, which is never synced. Templates live at `<lang>/starter/template/` and `go generate ./...` embeds them under `internal/embed/`; the `my-provider`/`MyProvider` literals and `dot-gitignore` are replaced when a project is scaffolded, and the Go template's module path is read from `go.mod.tmpl` at scaffold time. `config_test.go`, `scaffold_test.go`, `keygen_test.go` and `internal/sync/main_test.go` run through `ci-cli.yaml` on every push and pull request to `master` that touches `cli/`, a template, `node/sdk/**` or the workflow itself, and that workflow also scaffolds all five languages and verifies each project against the SDKs built from the tree (a compile, or for Python an install and import). The `publish-cli` job in `publish.yaml` cross-compiles the binary for six OS/architecture pairs and uploads them with `start.sh` and `start.ps1` to the GitHub Release. Everything else -- every flag, what `init` writes, the `CLIConfig` fields, adding a language -- is in [`docs/CLI.md`](../docs/CLI.md).
+The sync to other product repositories, the embedded templates, the tests, CI and adding a language: [`docs/CLI.md`](../docs/CLI.md).

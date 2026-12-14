@@ -129,16 +129,15 @@ The launcher reads `.env` from the current working directory.
 
 ## Configuring logging
 
-The SDK uses SLF4J. By default it logs through the logger named
-`network.t0.sdk.provider.ResponseValidationInterceptor`. The starter `Main.java`
+The SDK uses SLF4J. By default it logs a response validation failure through the
+logger named `network.t0.sdk.provider.ResponseValidationInterceptor`. The starter `Main.java`
 overrides this by calling `.withLogger(LoggerFactory.getLogger("provider"))` on
 `ProviderServer.Builder` — swap the logger argument for your own logging
 configuration.
 
 ### What gets logged
 
-The SDK writes a single `ERROR`-level event when one of its safety-net
-interceptors triggers:
+The SDK writes a single `ERROR`-level event when response validation fails:
 
 - **Response validation failure** — your handler returned a message that fails
   protovalidate. The event carries structured fields: `rpc_method`,
@@ -147,14 +146,16 @@ interceptors triggers:
   so this log line is the only signal you get during development. Wrap your
   responses with `Validate.check(...)` (see `PaymentHandler.java`) to surface
   the failure in your own call frame instead.
-- **Signature verification failure** — incoming requests with an invalid
-  signature are rejected with `Status.UNAUTHENTICATED`. These currently log
-  through `network.t0.sdk.provider.SignatureVerificationInterceptor` (a
-  separate SLF4J logger name). Future SDK versions will route them through
-  the same logger you pass via `withLogger(...)`, so it is worth configuring
-  both logger names today if you want consistent routing.
 
-### Routing logs to a file with JSON encoding (logback)
+A request that fails the signature check is rejected, and the caller gets the
+status and its message. The SDK logs nothing for a request refused because of its
+headers. For a signature that verifies against neither the unframed nor the
+gRPC-framed body, it writes one `DEBUG` line through the logger
+`network.t0.sdk.provider.SignatureVerificationInterceptor`, not through the logger
+you pass to `withLogger(...)`. The shipped `logback.xml` sets `network.t0` to
+INFO, so that line is not shown.
+
+### Logging the SDK's event as JSON on stdout (logback)
 
 If you use logback, drop the following into `src/main/resources/logback.xml`
 to send the SDK's logger to stdout in JSON, and your application's logs to
@@ -184,9 +185,9 @@ stderr in plain text:
 </configuration>
 ```
 
-The JSON encoder picks up the SLF4J `KeyValuePair`s emitted by the SDK
-(`rpc_method`, `response_type`, `violations`, `sdk_version`) as top-level
-fields, so they are directly indexable by your log aggregator.
+The JSON encoder writes the SLF4J key-value pairs emitted by the SDK
+(`rpc_method`, `response_type`, `violations`, `sdk_version`) in its `kvpList`
+array, one object for each pair.
 
 The shipped `src/main/resources/logback.xml` writes plain text to stderr. The `network.t0` logger is at INFO, and `io.grpc` is at WARN. grpc-java logs with `java.util.logging`, so `Main` installs `SLF4JBridgeHandler` and the `io.grpc` level in that file applies.
 

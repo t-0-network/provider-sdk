@@ -51,7 +51,7 @@ Uses a two-phase build pattern because ASP.NET Core requires service registratio
 
 ### Pluggable Crypto
 
-The client takes a `SignFn` delegate, digest → (signature, 65-byte uncompressed public key), so a test or an external key store needs no real key. `Signer` converts to it, and `ISignatureVerifier` can be replaced for server tests:
+The client takes a `SignFn` delegate, digest → (signature, 65-byte uncompressed public key), so a test or an external key store needs no real key. `Signer` converts to it:
 
 ```csharp
 // Production

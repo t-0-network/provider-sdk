@@ -20,6 +20,7 @@ my-provider/
 ├── src/
 │   ├── index.ts                                  # Entry point
 │   ├── config.ts                                 # Environment and startup checks
+│   ├── config.test.ts                            # Tests for config.ts
 │   ├── service.ts                                # Phase 2: ProviderService handlers
 │   ├── payment_intent_pay_in_service.ts          # Phase 3A: PayInProviderService handler
 │   ├── payment_intent_beneficiary_service.ts     # Phase 3B: BeneficiaryService handler
@@ -30,9 +31,12 @@ my-provider/
 │   ├── create_payment_intent.ts                  # Phase 3B: create a payment intent
 │   ├── confirm_funds_received.ts                 # Phase 3A: confirm funds received
 │   ├── submit_payment.ts                         # Phase 2: payment submission
+│   ├── submit_payment.test.ts                    # Tests for submit_payment.ts
 │   ├── complete_manual_aml_check.ts              # Phase 2: manual AML check completion
-│   └── lib.ts                                    # Utility functions
+│   ├── lib.ts                                    # Utility functions
+│   └── lib.test.ts                               # Tests for lib.ts
 ├── Dockerfile                                    # Docker configuration
+├── .dockerignore                                 # Files kept out of the Docker build
 ├── .env                                          # Environment variables (with generated keys)
 ├── .env.example                                  # Example environment file
 ├── .gitignore                                    # Git ignore rules
@@ -66,15 +70,6 @@ For production, set both `NETWORK_PUBLIC_KEY` and `TZERO_ENDPOINT` to the values
 If a key is missing, or `PORT` is not a port number, the process prints `ERROR: <message>` and one help line on stderr and exits with status 1. Any other startup failure, for example a malformed key or a port already in use, prints `Provider failed to start: <cause>` and exits with status 1. After startup, a failed call to the network is logged as one line, and the provider keeps running. On SIGINT or SIGTERM, the provider stops publishing quotes and waits for the calls in progress. Then it exits with status 0.
 
 The process serves Connect on HTTP/1.1 only.
-
-dotenv reads the variables below. Each falls back to the matching `DOTENV_CONFIG_*` name when the `DOTENV_*` name is unset.
-
-| Variable | Fallback | What it does |
-|----------|----------|----------------|
-| `DOTENV_PATH` | `DOTENV_CONFIG_PATH` | File to read, instead of `.env` in the working directory |
-| `DOTENV_ENCODING` | `DOTENV_CONFIG_ENCODING` | Encoding of that file |
-| `DOTENV_DEBUG` | `DOTENV_CONFIG_DEBUG` | Debug output |
-| `DOTENV_FAST` | `DOTENV_CONFIG_FAST` | Use dotenv's faster parser |
 
 ## Getting Started
 

@@ -24,25 +24,13 @@ This document provides detailed technical documentation for developers who need 
 
 ## Build and Test Commands
 
-```bash
-# Build the SDK
-./gradlew :sdk:build
-
-# Run unit tests
-./gradlew :sdk:test
-
-# Run JMH performance benchmarks
-./gradlew :sdk:jmh
-
-# Build without tests
-./gradlew :sdk:build -x test
-```
+The build and test commands: [CONTRIBUTING.md, "Build and test"](../../CONTRIBUTING.md#build-and-test).
 
 ---
 
 ## Architecture Overview
 
-The SDK is organized into three main subsystems:
+The tables below list the main classes of four of the SDK's packages.
 
 ### 1. Client Layer (`network.t0.sdk.network`)
 
@@ -163,32 +151,7 @@ This design ensures correct signature verification regardless of protobuf librar
 
 ## Signature Format and Headers
 
-### HTTP Headers
-
-| Header | Description | Format |
-|--------|-------------|--------|
-| `X-Signature` | ECDSA signature | `0x` + 130 hex chars (65 bytes) |
-| `X-Public-Key` | Signer's public key | `0x` + 130 hex chars (65 bytes) |
-| `X-Signature-Timestamp` | Request timestamp | Unix milliseconds (decimal string) |
-
-### Digest Computation
-
-The digest is computed as:
-
-```
-digest = Keccak256(payload_bytes || timestamp_bytes)
-```
-
-Where:
-- `payload_bytes` = Raw protobuf message bytes (or framed bytes for gRPC)
-- `timestamp_bytes` = 8-byte **little-endian** encoded Unix milliseconds
-
-### Signature Format
-
-65 bytes total:
-- **r** (32 bytes): ECDSA r component, big-endian
-- **s** (32 bytes): ECDSA s component, big-endian, in the lower half of the curve order (a larger s is replaced by n - s)
-- **v** (1 byte): Recovery ID (0 or 1)
+The headers, the digest and the signature the signer makes are the same in every SDK: [Cross-SDK rules, signing](https://github.com/t-0-network/provider-sdk/blob/master/docs/CROSS_SDK_RULES.md#signing) (S1, S6). The public keys and signatures a server accepts: [Cross-SDK rules, provider servers](https://github.com/t-0-network/provider-sdk/blob/master/docs/CROSS_SDK_RULES.md#receiving-calls-from-the-network-provider-servers) (V2, V5).
 
 ### Timestamp Validation
 
@@ -216,7 +179,7 @@ The interceptor tries the unframed payload first, then reconstructs the gRPC fra
 
 ## Streaming and timeouts
 
-Client- and server-streaming calls are signed over their first request message only, and the call goes out as soon as that message is sent. Each call gets a deadline when it is created: the timeout its method has in the proto (the `tzero.v1.common.timeout` option), 30 seconds for most payment and payment-intent methods and 29 for `ApprovePaymentQuotes` and `GetPaymentDetails`. The network answers within that time, so the client's timeout does not shorten or lengthen it. A method without the option gets the client's timeout: 30 seconds by default for a unary call, 5 minutes for a streaming call. A deadline that passes before the first message fails the call when that message, or the half-close, comes. A deadline set on the stub or on the caller's `Context` replaces both, shorter or longer. Bidirectional streams and calls with a non-identity compressor are refused with `UNIMPLEMENTED` before anything is sent.
+Client- and server-streaming calls are signed over their first request message only, and the call goes out as soon as that message is sent. Each call gets a deadline when it is created: the timeout its method has in the proto (the `tzero.v1.common.timeout` option). The network answers within that time, so the client's timeout does not shorten or lengthen it. A method without the option gets the client's timeout: 30 seconds by default for a unary call, 5 minutes for a streaming call. A deadline that passes before the first message fails the call when that message, or the half-close, comes. A deadline set on the stub or on the caller's `Context` replaces both, shorter or longer. Bidirectional streams and calls with a non-identity compressor are refused with `UNIMPLEMENTED` before anything is sent.
 
 ```java
 // Methods without a timeout option: 30 s for unary calls, 30 min for streaming calls
@@ -370,8 +333,8 @@ import network.t0.sdk.crypto.SignatureVerifier;
 import network.t0.sdk.crypto.Keccak256;
 import network.t0.sdk.common.HexUtils;
 
-byte[] publicKey = HexUtils.hexToBytes(publicKeyHex);
-byte[] signature = HexUtils.hexToBytes(signatureHex);
+byte[] publicKey = HexUtils.hexToBytes(HexUtils.stripHexPrefix(publicKeyHex));
+byte[] signature = HexUtils.hexToBytes(HexUtils.stripHexPrefix(signatureHex));
 byte[] digest = Keccak256.hash(messageBytes, timestampBytes);
 
 boolean valid = SignatureVerifier.verify(publicKey, digest, signature);
@@ -394,7 +357,7 @@ The status code for each verification failure is the same in every SDK: [Cross-S
 
 ## Dependencies
 
-gRPC (Netty server transport, OkHttp client transport), Protobuf Java, BouncyCastle (secp256k1, Keccak-256) and SLF4J. Versions: [`build.gradle.kts`](build.gradle.kts).
+The dependencies and their versions: [`build.gradle.kts`](build.gradle.kts).
 
 ---
 
@@ -432,14 +395,16 @@ Results are reported in operations per millisecond.
 
 **Possible Causes**:
 1. **Re-serialization**: Message was deserialized and re-serialized before verification. Ensure you're using raw bytes.
-2. **Timestamp mismatch**: Client and server clocks are out of sync. Check system time.
-3. **Wrong public key**: Server is configured with a different public key than the client is using.
-4. **Inconsistent payload framing**: Client computed the digest over different bytes than the server sees on the wire (e.g. signed pre-frame but framed bytes diverged due to compression flags). The verifier accepts either unframed or 5-byte-gRPC-framed payloads — but the signer's bytes must be self-consistent.
+2. **Inconsistent payload framing**: Client computed the digest over different bytes than the server sees on the wire (e.g. signed pre-frame but framed bytes diverged due to compression flags). The verifier accepts either unframed or 5-byte-gRPC-framed payloads, but the signer's bytes must be self-consistent.
 
 **Debug Steps**:
-- Enable debug logging to see the exact bytes being signed/verified
-- Verify the public key matches between client and server
-- Check timestamp is within 60-second window
+- Set the logger `network.t0.sdk.provider.SignatureVerificationInterceptor` to `DEBUG`. It logs whether the signature verified against the unframed or the gRPC-framed body, or that it verified against neither.
+
+### Unknown Public Key
+
+**Symptom**: Server returns `UNAUTHENTICATED` with "request signed with unknown public key"
+
+**Cause**: The request's `X-Public-Key` is not the network public key the server was created with. Check that the server's network public key is the public key of the caller's signer.
 
 ### Timestamp Rejected
 
