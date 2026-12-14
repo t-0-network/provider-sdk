@@ -624,6 +624,7 @@ type UpdatePaymentRequest struct {
 	//	*UpdatePaymentRequest_Failed_
 	//	*UpdatePaymentRequest_Confirmed_
 	//	*UpdatePaymentRequest_ManualAmlCheck_
+	//	*UpdatePaymentRequest_Sent_
 	Result        isUpdatePaymentRequest_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -716,6 +717,15 @@ func (x *UpdatePaymentRequest) GetManualAmlCheck() *UpdatePaymentRequest_ManualA
 	return nil
 }
 
+func (x *UpdatePaymentRequest) GetSent() *UpdatePaymentRequest_Sent {
+	if x != nil {
+		if x, ok := x.Result.(*UpdatePaymentRequest_Sent_); ok {
+			return x.Sent
+		}
+	}
+	return nil
+}
+
 type isUpdatePaymentRequest_Result interface {
 	isUpdatePaymentRequest_Result()
 }
@@ -746,6 +756,12 @@ type UpdatePaymentRequest_ManualAmlCheck_ struct {
 	ManualAmlCheck *UpdatePaymentRequest_ManualAmlCheck `protobuf:"bytes,50,opt,name=manual_aml_check,json=manualAmlCheck,proto3,oneof"`
 }
 
+type UpdatePaymentRequest_Sent_ struct {
+	// *
+	// Sent response - means the Payout Provider sent the pay-out to the payment rail; Confirmed or Failed follows.
+	Sent *UpdatePaymentRequest_Sent `protobuf:"bytes,60,opt,name=sent,proto3,oneof"`
+}
+
 func (*UpdatePaymentRequest_Accepted_) isUpdatePaymentRequest_Result() {}
 
 func (*UpdatePaymentRequest_Failed_) isUpdatePaymentRequest_Result() {}
@@ -753,6 +769,8 @@ func (*UpdatePaymentRequest_Failed_) isUpdatePaymentRequest_Result() {}
 func (*UpdatePaymentRequest_Confirmed_) isUpdatePaymentRequest_Result() {}
 
 func (*UpdatePaymentRequest_ManualAmlCheck_) isUpdatePaymentRequest_Result() {}
+
+func (*UpdatePaymentRequest_Sent_) isUpdatePaymentRequest_Result() {}
 
 type UpdatePaymentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2093,6 +2111,53 @@ func (*UpdatePaymentRequest_ManualAmlCheck) Descriptor() ([]byte, []int) {
 	return file_tzero_v1_payment_provider_proto_rawDescGZIP(), []int{5, 3}
 }
 
+type UpdatePaymentRequest_Sent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// *
+	// Receipt to track the pay-out by, for example with the SWIFT UETR. Absent when the Payout Provider gave none;
+	// when it gives one later, a second Sent carries it. The receipt in Confirmed is the final one and can differ.
+	Receipt       *common.PaymentReceipt `protobuf:"bytes,10,opt,name=receipt,proto3,oneof" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdatePaymentRequest_Sent) Reset() {
+	*x = UpdatePaymentRequest_Sent{}
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdatePaymentRequest_Sent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdatePaymentRequest_Sent) ProtoMessage() {}
+
+func (x *UpdatePaymentRequest_Sent) ProtoReflect() protoreflect.Message {
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdatePaymentRequest_Sent.ProtoReflect.Descriptor instead.
+func (*UpdatePaymentRequest_Sent) Descriptor() ([]byte, []int) {
+	return file_tzero_v1_payment_provider_proto_rawDescGZIP(), []int{5, 4}
+}
+
+func (x *UpdatePaymentRequest_Sent) GetReceipt() *common.PaymentReceipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
 type UpdatePaymentRequest_Accepted_TravelRuleData struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	BeneficiaryProvider *ivms.Person           `protobuf:"bytes,10,opt,name=beneficiary_provider,json=beneficiaryProvider,proto3" json:"beneficiary_provider,omitempty"`
@@ -2102,7 +2167,7 @@ type UpdatePaymentRequest_Accepted_TravelRuleData struct {
 
 func (x *UpdatePaymentRequest_Accepted_TravelRuleData) Reset() {
 	*x = UpdatePaymentRequest_Accepted_TravelRuleData{}
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[26]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2114,7 +2179,7 @@ func (x *UpdatePaymentRequest_Accepted_TravelRuleData) String() string {
 func (*UpdatePaymentRequest_Accepted_TravelRuleData) ProtoMessage() {}
 
 func (x *UpdatePaymentRequest_Accepted_TravelRuleData) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[26]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2184,7 +2249,7 @@ type UpdateLimitRequest_Limit struct {
 
 func (x *UpdateLimitRequest_Limit) Reset() {
 	*x = UpdateLimitRequest_Limit{}
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[27]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2196,7 +2261,7 @@ func (x *UpdateLimitRequest_Limit) String() string {
 func (*UpdateLimitRequest_Limit) ProtoMessage() {}
 
 func (x *UpdateLimitRequest_Limit) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[27]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2304,7 +2369,7 @@ type UpdateLimitRequest_Limit_CreditLine struct {
 
 func (x *UpdateLimitRequest_Limit_CreditLine) Reset() {
 	*x = UpdateLimitRequest_Limit_CreditLine{}
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[28]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2316,7 +2381,7 @@ func (x *UpdateLimitRequest_Limit_CreditLine) String() string {
 func (*UpdateLimitRequest_Limit_CreditLine) ProtoMessage() {}
 
 func (x *UpdateLimitRequest_Limit_CreditLine) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[28]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2375,7 +2440,7 @@ type ApprovePaymentQuoteResponse_Accepted struct {
 
 func (x *ApprovePaymentQuoteResponse_Accepted) Reset() {
 	*x = ApprovePaymentQuoteResponse_Accepted{}
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[29]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2387,7 +2452,7 @@ func (x *ApprovePaymentQuoteResponse_Accepted) String() string {
 func (*ApprovePaymentQuoteResponse_Accepted) ProtoMessage() {}
 
 func (x *ApprovePaymentQuoteResponse_Accepted) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[29]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2411,7 +2476,7 @@ type ApprovePaymentQuoteResponse_Rejected struct {
 
 func (x *ApprovePaymentQuoteResponse_Rejected) Reset() {
 	*x = ApprovePaymentQuoteResponse_Rejected{}
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[30]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2423,7 +2488,7 @@ func (x *ApprovePaymentQuoteResponse_Rejected) String() string {
 func (*ApprovePaymentQuoteResponse_Rejected) ProtoMessage() {}
 
 func (x *ApprovePaymentQuoteResponse_Rejected) ProtoReflect() protoreflect.Message {
-	mi := &file_tzero_v1_payment_provider_proto_msgTypes[30]
+	mi := &file_tzero_v1_payment_provider_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2563,7 +2628,7 @@ const file_tzero_v1_payment_provider_proto_rawDesc = "" +
 	"\n" +
 	"\b_detailsB\x0f\n" +
 	"\x06result\x12\x05\xbaH\x02\b\x01B\x12\n" +
-	"\x10_legal_entity_id\"\x9e\x0e\n" +
+	"\x10_legal_entity_id\"\xb5\x0f\n" +
 	"\x14UpdatePaymentRequest\x120\n" +
 	"\n" +
 	"payment_id\x18\x05 \x01(\x04B\x11\xbaH\x0e2\f\x18\xff\xff\xff\xff\xff\xff\xff\xff\x7f \x00R\tpaymentId\x125\n" +
@@ -2572,7 +2637,8 @@ const file_tzero_v1_payment_provider_proto_rawDesc = "" +
 	"\baccepted\x18\x14 \x01(\v2/.tzero.v1.payment.UpdatePaymentRequest.AcceptedH\x00R\baccepted\x12G\n" +
 	"\x06failed\x18\x1e \x01(\v2-.tzero.v1.payment.UpdatePaymentRequest.FailedH\x00R\x06failed\x12P\n" +
 	"\tconfirmed\x18( \x01(\v20.tzero.v1.payment.UpdatePaymentRequest.ConfirmedH\x00R\tconfirmed\x12a\n" +
-	"\x10manual_aml_check\x182 \x01(\v25.tzero.v1.payment.UpdatePaymentRequest.ManualAmlCheckH\x00R\x0emanualAmlCheck\x1a\xc5\x05\n" +
+	"\x10manual_aml_check\x182 \x01(\v25.tzero.v1.payment.UpdatePaymentRequest.ManualAmlCheckH\x00R\x0emanualAmlCheck\x12A\n" +
+	"\x04sent\x18< \x01(\v2+.tzero.v1.payment.UpdatePaymentRequest.SentH\x00R\x04sent\x1a\xc5\x05\n" +
 	"\bAccepted\x12\x84\x01\n" +
 	"\rpayout_amount\x18\n" +
 	" \x01(\v2\x18.tzero.v1.common.DecimalBE\xbaHB\xba\x01<\x12'payout_amount must be greater than zero\x1a\x11this.unscaled > 0\xc8\x01\x01R\fpayoutAmount\x12p\n" +
@@ -2605,7 +2671,12 @@ const file_tzero_v1_payment_provider_proto_rawDesc = "" +
 	"\areceipt\x18\x14 \x01(\v2\x1f.tzero.v1.common.PaymentReceiptH\x00R\areceipt\x88\x01\x01B\n" +
 	"\n" +
 	"\b_receipt\x1a\x10\n" +
-	"\x0eManualAmlCheckB\x0f\n" +
+	"\x0eManualAmlCheck\x1aR\n" +
+	"\x04Sent\x12>\n" +
+	"\areceipt\x18\n" +
+	" \x01(\v2\x1f.tzero.v1.common.PaymentReceiptH\x00R\areceipt\x88\x01\x01B\n" +
+	"\n" +
+	"\b_receiptB\x0f\n" +
 	"\x06result\x12\x05\xbaH\x02\b\x01\"\x17\n" +
 	"\x15UpdatePaymentResponse\"\xbb\a\n" +
 	"\x12UpdateLimitRequest\x12L\n" +
@@ -2672,7 +2743,7 @@ func file_tzero_v1_payment_provider_proto_rawDescGZIP() []byte {
 }
 
 var file_tzero_v1_payment_provider_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_tzero_v1_payment_provider_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_tzero_v1_payment_provider_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_tzero_v1_payment_provider_proto_goTypes = []any{
 	(AppendLedgerEntriesRequest_AccountType)(0),                       // 0: tzero.v1.payment.AppendLedgerEntriesRequest.AccountType
 	(PayoutResponse_Failed_Reason)(0),                                 // 1: tzero.v1.payment.PayoutResponse.Failed.Reason
@@ -2703,29 +2774,30 @@ var file_tzero_v1_payment_provider_proto_goTypes = []any{
 	(*UpdatePaymentRequest_Failed)(nil),                               // 26: tzero.v1.payment.UpdatePaymentRequest.Failed
 	(*UpdatePaymentRequest_Confirmed)(nil),                            // 27: tzero.v1.payment.UpdatePaymentRequest.Confirmed
 	(*UpdatePaymentRequest_ManualAmlCheck)(nil),                       // 28: tzero.v1.payment.UpdatePaymentRequest.ManualAmlCheck
-	(*UpdatePaymentRequest_Accepted_TravelRuleData)(nil),              // 29: tzero.v1.payment.UpdatePaymentRequest.Accepted.TravelRuleData
-	(*UpdateLimitRequest_Limit)(nil),                                  // 30: tzero.v1.payment.UpdateLimitRequest.Limit
-	(*UpdateLimitRequest_Limit_CreditLine)(nil),                       // 31: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine
-	(*ApprovePaymentQuoteResponse_Accepted)(nil),                      // 32: tzero.v1.payment.ApprovePaymentQuoteResponse.Accepted
-	(*ApprovePaymentQuoteResponse_Rejected)(nil),                      // 33: tzero.v1.payment.ApprovePaymentQuoteResponse.Rejected
-	(*common.Decimal)(nil),                                            // 34: tzero.v1.common.Decimal
-	(*common.PaymentDetails)(nil),                                     // 35: tzero.v1.common.PaymentDetails
-	(common.Blockchain)(0),                                            // 36: tzero.v1.common.Blockchain
-	(*ivms.Person)(nil),                                               // 37: ivms101.Person
-	(*common.PaymentPurpose)(nil),                                     // 38: tzero.v1.common.PaymentPurpose
-	(common.FlowType)(0),                                              // 39: tzero.v1.common.FlowType
-	(common.PartyRelationship)(0),                                     // 40: tzero.v1.common.PartyRelationship
-	(*timestamppb.Timestamp)(nil),                                     // 41: google.protobuf.Timestamp
-	(*common.PaymentReceipt)(nil),                                     // 42: tzero.v1.common.PaymentReceipt
+	(*UpdatePaymentRequest_Sent)(nil),                                 // 29: tzero.v1.payment.UpdatePaymentRequest.Sent
+	(*UpdatePaymentRequest_Accepted_TravelRuleData)(nil),              // 30: tzero.v1.payment.UpdatePaymentRequest.Accepted.TravelRuleData
+	(*UpdateLimitRequest_Limit)(nil),                                  // 31: tzero.v1.payment.UpdateLimitRequest.Limit
+	(*UpdateLimitRequest_Limit_CreditLine)(nil),                       // 32: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine
+	(*ApprovePaymentQuoteResponse_Accepted)(nil),                      // 33: tzero.v1.payment.ApprovePaymentQuoteResponse.Accepted
+	(*ApprovePaymentQuoteResponse_Rejected)(nil),                      // 34: tzero.v1.payment.ApprovePaymentQuoteResponse.Rejected
+	(*common.Decimal)(nil),                                            // 35: tzero.v1.common.Decimal
+	(*common.PaymentDetails)(nil),                                     // 36: tzero.v1.common.PaymentDetails
+	(common.Blockchain)(0),                                            // 37: tzero.v1.common.Blockchain
+	(*ivms.Person)(nil),                                               // 38: ivms101.Person
+	(*common.PaymentPurpose)(nil),                                     // 39: tzero.v1.common.PaymentPurpose
+	(common.FlowType)(0),                                              // 40: tzero.v1.common.FlowType
+	(common.PartyRelationship)(0),                                     // 41: tzero.v1.common.PartyRelationship
+	(*timestamppb.Timestamp)(nil),                                     // 42: google.protobuf.Timestamp
+	(*common.PaymentReceipt)(nil),                                     // 43: tzero.v1.common.PaymentReceipt
 }
 var file_tzero_v1_payment_provider_proto_depIdxs = []int32{
 	14, // 0: tzero.v1.payment.AppendLedgerEntriesRequest.transactions:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction
-	34, // 1: tzero.v1.payment.PayoutRequest.amount:type_name -> tzero.v1.common.Decimal
-	35, // 2: tzero.v1.payment.PayoutRequest.payout_details:type_name -> tzero.v1.common.PaymentDetails
+	35, // 1: tzero.v1.payment.PayoutRequest.amount:type_name -> tzero.v1.common.Decimal
+	36, // 2: tzero.v1.payment.PayoutRequest.payout_details:type_name -> tzero.v1.common.PaymentDetails
 	6,  // 3: tzero.v1.payment.PayoutRequest.payout_rate:type_name -> tzero.v1.payment.PayoutRate
 	20, // 4: tzero.v1.payment.PayoutRequest.travel_rule_data:type_name -> tzero.v1.payment.PayoutRequest.TravelRuleData
-	34, // 5: tzero.v1.payment.PayoutRate.rate:type_name -> tzero.v1.common.Decimal
-	34, // 6: tzero.v1.payment.PayoutRate.fix:type_name -> tzero.v1.common.Decimal
+	35, // 5: tzero.v1.payment.PayoutRate.rate:type_name -> tzero.v1.common.Decimal
+	35, // 6: tzero.v1.payment.PayoutRate.fix:type_name -> tzero.v1.common.Decimal
 	21, // 7: tzero.v1.payment.PayoutRate.attributes:type_name -> tzero.v1.payment.PayoutRate.Attribute
 	22, // 8: tzero.v1.payment.PayoutResponse.accepted:type_name -> tzero.v1.payment.PayoutResponse.Accepted
 	24, // 9: tzero.v1.payment.PayoutResponse.failed:type_name -> tzero.v1.payment.PayoutResponse.Failed
@@ -2734,70 +2806,72 @@ var file_tzero_v1_payment_provider_proto_depIdxs = []int32{
 	26, // 12: tzero.v1.payment.UpdatePaymentRequest.failed:type_name -> tzero.v1.payment.UpdatePaymentRequest.Failed
 	27, // 13: tzero.v1.payment.UpdatePaymentRequest.confirmed:type_name -> tzero.v1.payment.UpdatePaymentRequest.Confirmed
 	28, // 14: tzero.v1.payment.UpdatePaymentRequest.manual_aml_check:type_name -> tzero.v1.payment.UpdatePaymentRequest.ManualAmlCheck
-	30, // 15: tzero.v1.payment.UpdateLimitRequest.limits:type_name -> tzero.v1.payment.UpdateLimitRequest.Limit
-	34, // 16: tzero.v1.payment.ApprovePaymentQuoteRequest.pay_out_rate:type_name -> tzero.v1.common.Decimal
-	34, // 17: tzero.v1.payment.ApprovePaymentQuoteRequest.pay_out_amount:type_name -> tzero.v1.common.Decimal
-	34, // 18: tzero.v1.payment.ApprovePaymentQuoteRequest.settlement_amount:type_name -> tzero.v1.common.Decimal
-	34, // 19: tzero.v1.payment.ApprovePaymentQuoteRequest.pay_out_fix:type_name -> tzero.v1.common.Decimal
-	32, // 20: tzero.v1.payment.ApprovePaymentQuoteResponse.accepted:type_name -> tzero.v1.payment.ApprovePaymentQuoteResponse.Accepted
-	33, // 21: tzero.v1.payment.ApprovePaymentQuoteResponse.rejected:type_name -> tzero.v1.payment.ApprovePaymentQuoteResponse.Rejected
-	15, // 22: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.entries:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry
-	16, // 23: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.payout:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.Payout
-	17, // 24: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.provider_settlement:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement
-	18, // 25: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.fee_settlement:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.FeeSettlement
-	19, // 26: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.pi_funds_received:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived
-	0,  // 27: tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry.account_type:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.AccountType
-	34, // 28: tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry.debit:type_name -> tzero.v1.common.Decimal
-	34, // 29: tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry.credit:type_name -> tzero.v1.common.Decimal
-	36, // 30: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement.blockchain:type_name -> tzero.v1.common.Blockchain
-	34, // 31: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement.on_chain_amount:type_name -> tzero.v1.common.Decimal
-	34, // 32: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement.amount_usd:type_name -> tzero.v1.common.Decimal
-	34, // 33: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.FeeSettlement.amount_usd:type_name -> tzero.v1.common.Decimal
-	34, // 34: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived.settlement_amount:type_name -> tzero.v1.common.Decimal
-	34, // 35: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived.beneficiary_fee:type_name -> tzero.v1.common.Decimal
-	34, // 36: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived.pay_in_fee:type_name -> tzero.v1.common.Decimal
-	37, // 37: tzero.v1.payment.PayoutRequest.TravelRuleData.originator:type_name -> ivms101.Person
-	37, // 38: tzero.v1.payment.PayoutRequest.TravelRuleData.beneficiary:type_name -> ivms101.Person
-	37, // 39: tzero.v1.payment.PayoutRequest.TravelRuleData.originator_provider:type_name -> ivms101.Person
-	38, // 40: tzero.v1.payment.PayoutRequest.TravelRuleData.payment_purpose:type_name -> tzero.v1.common.PaymentPurpose
-	34, // 41: tzero.v1.payment.PayoutRate.Attribute.percent:type_name -> tzero.v1.common.Decimal
-	39, // 42: tzero.v1.payment.PayoutRate.Attribute.flow_type:type_name -> tzero.v1.common.FlowType
-	40, // 43: tzero.v1.payment.PayoutRate.Attribute.party_relationship:type_name -> tzero.v1.common.PartyRelationship
-	1,  // 44: tzero.v1.payment.PayoutResponse.Failed.reason:type_name -> tzero.v1.payment.PayoutResponse.Failed.Reason
-	34, // 45: tzero.v1.payment.UpdatePaymentRequest.Accepted.payout_amount:type_name -> tzero.v1.common.Decimal
-	29, // 46: tzero.v1.payment.UpdatePaymentRequest.Accepted.travel_rule_data:type_name -> tzero.v1.payment.UpdatePaymentRequest.Accepted.TravelRuleData
-	34, // 47: tzero.v1.payment.UpdatePaymentRequest.Accepted.rate:type_name -> tzero.v1.common.Decimal
-	34, // 48: tzero.v1.payment.UpdatePaymentRequest.Accepted.fix:type_name -> tzero.v1.common.Decimal
-	34, // 49: tzero.v1.payment.UpdatePaymentRequest.Accepted.settlement_amount:type_name -> tzero.v1.common.Decimal
-	2,  // 50: tzero.v1.payment.UpdatePaymentRequest.Failed.reason:type_name -> tzero.v1.payment.UpdatePaymentRequest.Failed.Reason
-	41, // 51: tzero.v1.payment.UpdatePaymentRequest.Confirmed.paid_out_at:type_name -> google.protobuf.Timestamp
-	42, // 52: tzero.v1.payment.UpdatePaymentRequest.Confirmed.receipt:type_name -> tzero.v1.common.PaymentReceipt
-	37, // 53: tzero.v1.payment.UpdatePaymentRequest.Accepted.TravelRuleData.beneficiary_provider:type_name -> ivms101.Person
-	34, // 54: tzero.v1.payment.UpdateLimitRequest.Limit.payout_limit:type_name -> tzero.v1.common.Decimal
-	34, // 55: tzero.v1.payment.UpdateLimitRequest.Limit.credit_limit:type_name -> tzero.v1.common.Decimal
-	34, // 56: tzero.v1.payment.UpdateLimitRequest.Limit.credit_usage:type_name -> tzero.v1.common.Decimal
-	34, // 57: tzero.v1.payment.UpdateLimitRequest.Limit.reserve:type_name -> tzero.v1.common.Decimal
-	31, // 58: tzero.v1.payment.UpdateLimitRequest.Limit.credit_from:type_name -> tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine
-	31, // 59: tzero.v1.payment.UpdateLimitRequest.Limit.credit_to:type_name -> tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine
-	34, // 60: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.credit_limit:type_name -> tzero.v1.common.Decimal
-	34, // 61: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.credit_usage:type_name -> tzero.v1.common.Decimal
-	34, // 62: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.reserve:type_name -> tzero.v1.common.Decimal
-	34, // 63: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.credit_left:type_name -> tzero.v1.common.Decimal
-	5,  // 64: tzero.v1.payment.ProviderService.PayOut:input_type -> tzero.v1.payment.PayoutRequest
-	8,  // 65: tzero.v1.payment.ProviderService.UpdatePayment:input_type -> tzero.v1.payment.UpdatePaymentRequest
-	10, // 66: tzero.v1.payment.ProviderService.UpdateLimit:input_type -> tzero.v1.payment.UpdateLimitRequest
-	3,  // 67: tzero.v1.payment.ProviderService.AppendLedgerEntries:input_type -> tzero.v1.payment.AppendLedgerEntriesRequest
-	12, // 68: tzero.v1.payment.ProviderService.ApprovePaymentQuotes:input_type -> tzero.v1.payment.ApprovePaymentQuoteRequest
-	7,  // 69: tzero.v1.payment.ProviderService.PayOut:output_type -> tzero.v1.payment.PayoutResponse
-	9,  // 70: tzero.v1.payment.ProviderService.UpdatePayment:output_type -> tzero.v1.payment.UpdatePaymentResponse
-	11, // 71: tzero.v1.payment.ProviderService.UpdateLimit:output_type -> tzero.v1.payment.UpdateLimitResponse
-	4,  // 72: tzero.v1.payment.ProviderService.AppendLedgerEntries:output_type -> tzero.v1.payment.AppendLedgerEntriesResponse
-	13, // 73: tzero.v1.payment.ProviderService.ApprovePaymentQuotes:output_type -> tzero.v1.payment.ApprovePaymentQuoteResponse
-	69, // [69:74] is the sub-list for method output_type
-	64, // [64:69] is the sub-list for method input_type
-	64, // [64:64] is the sub-list for extension type_name
-	64, // [64:64] is the sub-list for extension extendee
-	0,  // [0:64] is the sub-list for field type_name
+	29, // 15: tzero.v1.payment.UpdatePaymentRequest.sent:type_name -> tzero.v1.payment.UpdatePaymentRequest.Sent
+	31, // 16: tzero.v1.payment.UpdateLimitRequest.limits:type_name -> tzero.v1.payment.UpdateLimitRequest.Limit
+	35, // 17: tzero.v1.payment.ApprovePaymentQuoteRequest.pay_out_rate:type_name -> tzero.v1.common.Decimal
+	35, // 18: tzero.v1.payment.ApprovePaymentQuoteRequest.pay_out_amount:type_name -> tzero.v1.common.Decimal
+	35, // 19: tzero.v1.payment.ApprovePaymentQuoteRequest.settlement_amount:type_name -> tzero.v1.common.Decimal
+	35, // 20: tzero.v1.payment.ApprovePaymentQuoteRequest.pay_out_fix:type_name -> tzero.v1.common.Decimal
+	33, // 21: tzero.v1.payment.ApprovePaymentQuoteResponse.accepted:type_name -> tzero.v1.payment.ApprovePaymentQuoteResponse.Accepted
+	34, // 22: tzero.v1.payment.ApprovePaymentQuoteResponse.rejected:type_name -> tzero.v1.payment.ApprovePaymentQuoteResponse.Rejected
+	15, // 23: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.entries:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry
+	16, // 24: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.payout:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.Payout
+	17, // 25: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.provider_settlement:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement
+	18, // 26: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.fee_settlement:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.FeeSettlement
+	19, // 27: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.pi_funds_received:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived
+	0,  // 28: tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry.account_type:type_name -> tzero.v1.payment.AppendLedgerEntriesRequest.AccountType
+	35, // 29: tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry.debit:type_name -> tzero.v1.common.Decimal
+	35, // 30: tzero.v1.payment.AppendLedgerEntriesRequest.LedgerEntry.credit:type_name -> tzero.v1.common.Decimal
+	37, // 31: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement.blockchain:type_name -> tzero.v1.common.Blockchain
+	35, // 32: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement.on_chain_amount:type_name -> tzero.v1.common.Decimal
+	35, // 33: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.ProviderSettlement.amount_usd:type_name -> tzero.v1.common.Decimal
+	35, // 34: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.FeeSettlement.amount_usd:type_name -> tzero.v1.common.Decimal
+	35, // 35: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived.settlement_amount:type_name -> tzero.v1.common.Decimal
+	35, // 36: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived.beneficiary_fee:type_name -> tzero.v1.common.Decimal
+	35, // 37: tzero.v1.payment.AppendLedgerEntriesRequest.Transaction.PiFundsReceived.pay_in_fee:type_name -> tzero.v1.common.Decimal
+	38, // 38: tzero.v1.payment.PayoutRequest.TravelRuleData.originator:type_name -> ivms101.Person
+	38, // 39: tzero.v1.payment.PayoutRequest.TravelRuleData.beneficiary:type_name -> ivms101.Person
+	38, // 40: tzero.v1.payment.PayoutRequest.TravelRuleData.originator_provider:type_name -> ivms101.Person
+	39, // 41: tzero.v1.payment.PayoutRequest.TravelRuleData.payment_purpose:type_name -> tzero.v1.common.PaymentPurpose
+	35, // 42: tzero.v1.payment.PayoutRate.Attribute.percent:type_name -> tzero.v1.common.Decimal
+	40, // 43: tzero.v1.payment.PayoutRate.Attribute.flow_type:type_name -> tzero.v1.common.FlowType
+	41, // 44: tzero.v1.payment.PayoutRate.Attribute.party_relationship:type_name -> tzero.v1.common.PartyRelationship
+	1,  // 45: tzero.v1.payment.PayoutResponse.Failed.reason:type_name -> tzero.v1.payment.PayoutResponse.Failed.Reason
+	35, // 46: tzero.v1.payment.UpdatePaymentRequest.Accepted.payout_amount:type_name -> tzero.v1.common.Decimal
+	30, // 47: tzero.v1.payment.UpdatePaymentRequest.Accepted.travel_rule_data:type_name -> tzero.v1.payment.UpdatePaymentRequest.Accepted.TravelRuleData
+	35, // 48: tzero.v1.payment.UpdatePaymentRequest.Accepted.rate:type_name -> tzero.v1.common.Decimal
+	35, // 49: tzero.v1.payment.UpdatePaymentRequest.Accepted.fix:type_name -> tzero.v1.common.Decimal
+	35, // 50: tzero.v1.payment.UpdatePaymentRequest.Accepted.settlement_amount:type_name -> tzero.v1.common.Decimal
+	2,  // 51: tzero.v1.payment.UpdatePaymentRequest.Failed.reason:type_name -> tzero.v1.payment.UpdatePaymentRequest.Failed.Reason
+	42, // 52: tzero.v1.payment.UpdatePaymentRequest.Confirmed.paid_out_at:type_name -> google.protobuf.Timestamp
+	43, // 53: tzero.v1.payment.UpdatePaymentRequest.Confirmed.receipt:type_name -> tzero.v1.common.PaymentReceipt
+	43, // 54: tzero.v1.payment.UpdatePaymentRequest.Sent.receipt:type_name -> tzero.v1.common.PaymentReceipt
+	38, // 55: tzero.v1.payment.UpdatePaymentRequest.Accepted.TravelRuleData.beneficiary_provider:type_name -> ivms101.Person
+	35, // 56: tzero.v1.payment.UpdateLimitRequest.Limit.payout_limit:type_name -> tzero.v1.common.Decimal
+	35, // 57: tzero.v1.payment.UpdateLimitRequest.Limit.credit_limit:type_name -> tzero.v1.common.Decimal
+	35, // 58: tzero.v1.payment.UpdateLimitRequest.Limit.credit_usage:type_name -> tzero.v1.common.Decimal
+	35, // 59: tzero.v1.payment.UpdateLimitRequest.Limit.reserve:type_name -> tzero.v1.common.Decimal
+	32, // 60: tzero.v1.payment.UpdateLimitRequest.Limit.credit_from:type_name -> tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine
+	32, // 61: tzero.v1.payment.UpdateLimitRequest.Limit.credit_to:type_name -> tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine
+	35, // 62: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.credit_limit:type_name -> tzero.v1.common.Decimal
+	35, // 63: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.credit_usage:type_name -> tzero.v1.common.Decimal
+	35, // 64: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.reserve:type_name -> tzero.v1.common.Decimal
+	35, // 65: tzero.v1.payment.UpdateLimitRequest.Limit.CreditLine.credit_left:type_name -> tzero.v1.common.Decimal
+	5,  // 66: tzero.v1.payment.ProviderService.PayOut:input_type -> tzero.v1.payment.PayoutRequest
+	8,  // 67: tzero.v1.payment.ProviderService.UpdatePayment:input_type -> tzero.v1.payment.UpdatePaymentRequest
+	10, // 68: tzero.v1.payment.ProviderService.UpdateLimit:input_type -> tzero.v1.payment.UpdateLimitRequest
+	3,  // 69: tzero.v1.payment.ProviderService.AppendLedgerEntries:input_type -> tzero.v1.payment.AppendLedgerEntriesRequest
+	12, // 70: tzero.v1.payment.ProviderService.ApprovePaymentQuotes:input_type -> tzero.v1.payment.ApprovePaymentQuoteRequest
+	7,  // 71: tzero.v1.payment.ProviderService.PayOut:output_type -> tzero.v1.payment.PayoutResponse
+	9,  // 72: tzero.v1.payment.ProviderService.UpdatePayment:output_type -> tzero.v1.payment.UpdatePaymentResponse
+	11, // 73: tzero.v1.payment.ProviderService.UpdateLimit:output_type -> tzero.v1.payment.UpdateLimitResponse
+	4,  // 74: tzero.v1.payment.ProviderService.AppendLedgerEntries:output_type -> tzero.v1.payment.AppendLedgerEntriesResponse
+	13, // 75: tzero.v1.payment.ProviderService.ApprovePaymentQuotes:output_type -> tzero.v1.payment.ApprovePaymentQuoteResponse
+	71, // [71:76] is the sub-list for method output_type
+	66, // [66:71] is the sub-list for method input_type
+	66, // [66:66] is the sub-list for extension type_name
+	66, // [66:66] is the sub-list for extension extendee
+	0,  // [0:66] is the sub-list for field type_name
 }
 
 func init() { file_tzero_v1_payment_provider_proto_init() }
@@ -2816,6 +2890,7 @@ func file_tzero_v1_payment_provider_proto_init() {
 		(*UpdatePaymentRequest_Failed_)(nil),
 		(*UpdatePaymentRequest_Confirmed_)(nil),
 		(*UpdatePaymentRequest_ManualAmlCheck_)(nil),
+		(*UpdatePaymentRequest_Sent_)(nil),
 	}
 	file_tzero_v1_payment_provider_proto_msgTypes[10].OneofWrappers = []any{
 		(*ApprovePaymentQuoteResponse_Accepted_)(nil),
@@ -2835,13 +2910,14 @@ func file_tzero_v1_payment_provider_proto_init() {
 	file_tzero_v1_payment_provider_proto_msgTypes[21].OneofWrappers = []any{}
 	file_tzero_v1_payment_provider_proto_msgTypes[23].OneofWrappers = []any{}
 	file_tzero_v1_payment_provider_proto_msgTypes[24].OneofWrappers = []any{}
+	file_tzero_v1_payment_provider_proto_msgTypes[26].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tzero_v1_payment_provider_proto_rawDesc), len(file_tzero_v1_payment_provider_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   31,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
