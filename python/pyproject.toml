@@ -27,12 +27,12 @@ strict = true
 dev = [
     # Exact, and equal to the connectrpc floor in sdk/pyproject.toml: the stubs in the wheel are
     # generated with this version, and stubs of one connectrpc minor can fail to import on another.
-    "protoc-gen-connectrpc==0.13.0",
+    "protoc-gen-connectrpc==0.14.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
     "mypy>=2.4.1",
-    "uvicorn>=0.55.0",
+    "uvicorn>=0.56.0",
     "waitress>=3.0.2",
     # Serves the ASGI app over h2c in the cross tests, so the shared server cases run over gRPC too.
     "hypercorn>=0.18.0",
