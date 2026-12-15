@@ -206,18 +206,7 @@ jobs:
         run: |
           set -euo pipefail
           (cd java && ./gradlew :sdk:publishToMavenLocal --no-daemon -q -Pversion=0.0.0-local -Dmaven.repo.local="${RUNNER_TEMP}/m2")
-          # The scaffold depends on the SDK by its JitPack coordinates, so stage the
-          # locally published artifact under those coordinates (POM group/artifact
-          # renamed to match); the published artifactId itself stays as built.
-          JITPACK_M2="${RUNNER_TEMP}/m2/com/github/t-0-network/provider-sdk/0.0.0-local"
-          mkdir -p "${JITPACK_M2}"
-          for f in "${RUNNER_TEMP}"/m2/network/t-0/provider-sdk-java/0.0.0-local/*; do
-            base="$(basename "$f")"
-            case "$base" in *.module*) continue;; esac
-            cp "$f" "${JITPACK_M2}/$(printf '%s' "$base" | sed 's/provider-sdk-java/provider-sdk/')"
-          done
-          sed -i 's|<groupId>network.t-0</groupId>|<groupId>com.github.t-0-network</groupId>|; s|<artifactId>provider-sdk-java</artifactId>|<artifactId>provider-sdk</artifactId>|' "${JITPACK_M2}/provider-sdk-0.0.0-local.pom"
-          test -f "${JITPACK_M2}/provider-sdk-0.0.0-local.pom"
+          test -d "${RUNNER_TEMP}/m2/com/github/t-0-network/provider-sdk/0.0.0-local"
           printf 'allprojects { repositories { mavenLocal() } }\n' > "${RUNNER_TEMP}/mavenlocal.init.gradle"
           (cd python && uv build --package t0-provider-sdk -o "${RUNNER_TEMP}/pydist" -q)
           ls "${RUNNER_TEMP}"/pydist/t0_provider_sdk-*.whl

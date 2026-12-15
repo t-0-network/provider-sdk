@@ -82,15 +82,13 @@ build-go  build-node  build-java  build-python  build-csharp  build-cli
    \          |           |            |             |           /
     \---------+-----------+------------+-------------+----------/
                                    |
-     ┌──────────┬─────────────┬────┴────────┬───────────────┐
-     │          │             │             │               │
-publish-go  publish-node-sdk  publish-py-sdk  publish-java  publish-csharp
-     \          |             |             |               /
-      \---------+-------------+--------+---+              /
-                                       │                 /
-                                  publish-cli           /
-                                                       /
-                                             verify-jitpack (after publish-java)
+        publish-go  publish-node-sdk  publish-py-sdk  publish-csharp
+              \          |             |             /
+               \---------+-------------+------------/
+                                              |
+                                         publish-cli
+
+verify-jitpack (from the tag, independently): version check, then polls JitPack
 ```
 
 ### Build gate
@@ -123,7 +121,7 @@ Inlined per-job (rather than as a single shared `validate-versions` job) so each
 
 ### Post-publish verification
 
-`verify-jitpack` polls `jitpack.io` for the Java artifact for up to ~10 minutes. JitPack builds on demand from the tag, so this confirms the Java SDK is reachable at its JitPack coordinates. The Java SDK is published only on JitPack; there is no `publish-java` job and no Maven Central upload.
+`verify-jitpack` first asserts the Java version sites match the tag, then polls `jitpack.io` for the Java artifact for up to ~10 minutes. JitPack builds on demand from the tag, so this confirms the Java SDK is reachable at its JitPack coordinates. The Java SDK is published only on JitPack; there is no `publish-java` job and no Maven Central upload.
 
 ---
 

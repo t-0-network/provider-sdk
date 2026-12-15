@@ -99,7 +99,11 @@ tasks.withType<Javadoc> {
 publishing {
     publications {
         create<MavenPublication>("mavenJava") {
-            artifactId = "provider-sdk-java"
+            // Published under the JitPack coordinate consumers resolve, so a
+            // local `publishToMavenLocal` lands where a scaffolded project looks
+            // for it.
+            groupId = "com.github.t-0-network"
+            artifactId = "provider-sdk"
             from(components["java"])
 
             pom {

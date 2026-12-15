@@ -167,7 +167,7 @@ func TestJavaTemplate_DeclaresJitPackSdk(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The CLI pins this exact coordinate to its own version (see scaffold.go);
-	// ci-cli.yaml stages the locally built SDK under the same coordinates.
+	// it is also the coordinate the SDK publishes to a local Maven repo.
 	for _, want := range []string{`"com.github.t-0-network:provider-sdk:+"`, `maven { url = uri("https://jitpack.io") }`} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("java starter template no longer contains %s", want)
