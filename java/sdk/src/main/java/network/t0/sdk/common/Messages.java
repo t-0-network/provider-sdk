@@ -65,6 +65,10 @@ public final class Messages {
     /** {@code %s}: the service asked for. */
     public static final String UNKNOWN_SERVICE = "unknown service '%s'";
     /** {@code %s}: each violation as {@code <field path>: <message>}, joined by {@code "; "}. */
+    public static final String REQUEST_INVALID = "request validation failed: %s";
+    /** {@code %s}: the message of protovalidate's error, when it cannot evaluate a rule. */
+    public static final String REQUEST_VALIDATION_ERROR = "request validation error: %s";
+    /** {@code %s}: each violation as {@code <field path>: <message>}, joined by {@code "; "}. */
     public static final String RESPONSE_INVALID = "response validation failed: %s";
     /** {@code %s}: the message of protovalidate's error, when it cannot evaluate a rule. */
     public static final String RESPONSE_VALIDATION_ERROR = "response validation error: %s";

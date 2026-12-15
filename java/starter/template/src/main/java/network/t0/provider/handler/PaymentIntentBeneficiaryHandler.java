@@ -36,7 +36,6 @@ public class PaymentIntentBeneficiaryHandler extends BeneficiaryServiceGrpc.Bene
                         fundsReceived.getPaymentMethod(),
                         fundsReceived.getTransactionReference());
             }
-            default -> log.info("payment intent {}: unknown update variant", request.getPaymentIntentId());
         }
 
         responseObserver.onNext(PaymentIntentUpdateResponse.newBuilder().build());

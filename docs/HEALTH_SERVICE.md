@@ -1,6 +1,6 @@
 # Health service
 
-Every SDK mounts the standard [`grpc.health.v1.Health`](https://github.com/grpc/grpc/blob/master/src/proto/grpc/health/v1/health.proto) on the server it builds, behind the same signature-verification and response-validation stack as everything else. It is the only service the transport adds on its own. Customers who serve through the SDK never name it and never implement it; bumping the SDK is the whole of their involvement. The one exception is a Node application that receives requests itself and only verifies them with `createRequestDecoder` or `createRequestVerifier`: no SDK server is there to answer, so the application answers `Check` by the [wire contract](#wire-contract) below.
+Every SDK mounts the standard [`grpc.health.v1.Health`](https://github.com/grpc/grpc/blob/master/src/proto/grpc/health/v1/health.proto) on the server it builds, behind the same signature-verification and validation stack as everything else. It is the only service the transport adds on its own. Customers who serve through the SDK never name it and never implement it; bumping the SDK is the whole of their involvement. The one exception is a Node application that receives requests itself and only verifies them with `createRequestDecoder` or `createRequestVerifier`: no SDK server is there to answer, so the application answers `Check` by the [wire contract](#wire-contract) below.
 
 This document is for maintainers and for that one exception.
 

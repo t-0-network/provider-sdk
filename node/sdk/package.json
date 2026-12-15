@@ -45,7 +45,6 @@
     "@bufbuild/protovalidate": "^1.2.0",
     "@connectrpc/connect": "2.4.1",
     "@connectrpc/connect-node": "2.4.1",
-    "@connectrpc/validate": "^0.2.0",
     "@noble/curves": "2.5.0",
     "@noble/hashes": "2.5.0"
   },

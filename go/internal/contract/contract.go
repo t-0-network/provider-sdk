@@ -56,7 +56,9 @@ const (
 	NoFirstMessage              = "no first message: %w"           // the read error
 	TruncatedFirstMessage       = "truncated first message: %w"    // the read error
 	UnknownService              = "unknown service '%s'"           // the service asked for
-	ResponseInvalid             = "response validation failed: %s" // "<field path>: <message>", joined by "; "
+	RequestInvalid              = "request validation failed: %s"  // "<field path>: <message>", joined by "; "
+	RequestValidationError      = "request validation error: %w"   // protovalidate could not evaluate a rule
+	ResponseInvalid             = "response validation failed: %s" // as RequestInvalid
 	ResponseValidationError     = "response validation error: %w"  // protovalidate could not evaluate a rule
 	RequestBodyReadFailed       = "reading request body: %w"       // the read error
 )

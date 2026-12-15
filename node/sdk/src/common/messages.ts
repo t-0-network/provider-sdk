@@ -41,6 +41,8 @@ export const SIGNATURE_VERIFICATION_FAILED = "signature verification failed";
 export const BODY_TOO_LARGE = (limit: number) => `max payload size of ${limit} bytes exceeded`;
 export const NO_SIGNATURE_RESULT = "no signature result in context";
 export const UNKNOWN_SERVICE = (service: string) => `unknown service '${service}'`;
+export const REQUEST_INVALID = (violations: string) => `request validation failed: ${violations}`;
+export const REQUEST_VALIDATION_ERROR = (cause: string) => `request validation error: ${cause}`;
 export const RESPONSE_INVALID = (violations: string) => `response validation failed: ${violations}`;
 export const RESPONSE_VALIDATION_ERROR = (cause: string) => `response validation error: ${cause}`;
 export const STREAMING_NOT_SUPPORTED = "streaming calls are not supported";
@@ -48,5 +50,3 @@ export const STREAMING_NOT_SUPPORTED = "streaming calls are not supported";
 // createRequestDecoder's own answers.
 export const UNSUPPORTED_CONTENT_TYPE = "Unsupported Content-Type";
 export const MALFORMED_REQUEST_BODY = "Malformed request body";
-export const REQUEST_INVALID = "Request validation failed";
-export const REQUEST_VALIDATION_ERROR = (cause: string) => `Validation error: ${cause}`;

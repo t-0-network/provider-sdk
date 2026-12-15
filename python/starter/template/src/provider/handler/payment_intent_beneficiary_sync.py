@@ -33,6 +33,4 @@ class BeneficiaryServiceSyncImplementation:
                 request.funds_received.payment_method,
                 request.funds_received.transaction_reference,
             )
-        else:
-            logger.info("payment intent %d: unknown update variant", request.payment_intent_id)
         return PaymentIntentUpdateResponse()

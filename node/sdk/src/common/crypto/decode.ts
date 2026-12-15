@@ -156,19 +156,14 @@ export function createRequestDecoder(opts: CreateDecoderOptions): RequestDecoder
     const valResult = validator.validate(schema, message);
     if (valResult.kind === 'invalid') {
       const violations = toViolations(valResult.violations);
+      const details = violations.map(v => `${v.field}: ${v.message}`).join('; ');
       return {
         ok: false,
-        error: failResponse(400, 'invalid_argument', REQUEST_INVALID, 'invalid_request', violations),
+        error: failResponse(400, 'invalid_argument', REQUEST_INVALID(details), 'invalid_request', violations),
       };
     }
     if (valResult.kind === 'error') {
-      const fields: Record<string, unknown> = {
-        request_type: schema.typeName,
-        error: valResult.error.message,
-      };
-      fields.sdk_version = version;
-      logger.error("request validation error", fields);
-      return { ok: false, error: failResponse(500, 'internal', REQUEST_VALIDATION_ERROR(valResult.error.message), 'validation_error') };
+      return { ok: false, error: failResponse(400, 'invalid_argument', REQUEST_VALIDATION_ERROR(valResult.error.message), 'validation_error') };
     }
 
     const encodeResponse = <R extends DescMessage>(respSchema: R, resp: MessageShape<R>): WireResponse => {

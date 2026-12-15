@@ -48,5 +48,7 @@ NO_SIGNATURE_RESULT = "no signature result in context"
 
 # Server: services
 UNKNOWN_SERVICE = "unknown service '{service}'"
+REQUEST_INVALID = "request validation failed: {violations}"
+REQUEST_VALIDATION_ERROR = "request validation error: {cause}"
 RESPONSE_INVALID = "response validation failed: {violations}"
 RESPONSE_VALIDATION_ERROR = "response validation error: {cause}"

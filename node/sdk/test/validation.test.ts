@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createValidator } from '@bufbuild/protovalidate';
+import { createValidator, violationsToProto } from '@bufbuild/protovalidate';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { DecimalSchema, Decimal } from '../src/common/gen/tzero/v1/common/common_pb.js';
 import {
@@ -13,8 +13,11 @@ import {
 import { create } from '@bufbuild/protobuf';
 import { createValidationInterceptor, createNetworkValidationInterceptor } from '../src/service/validate_response.js';
 import { SDK_VERSION } from '../src/version.js';
+import { unevaluableRuleSchema } from './unevaluable_rule.js';
 
 const validator = createValidator();
+// buf.validate.Violations, the detail of a refused request.
+const [, ViolationsSchema] = violationsToProto([]);
 
 describe('Response validation', () => {
   it('valid Decimal response passes', () => {
@@ -190,9 +193,55 @@ describe('Validation interceptor', () => {
     await assert.rejects(() => handler(makeReq(create(DecimalSchema, { exponent: 100 }))), (err: any) => {
       assert.ok(err instanceof ConnectError);
       assert.equal(err.code, Code.InvalidArgument);
+      const [detail, ...rest] = err.findDetails(ViolationsSchema);
+      assert.equal(rest.length, 0);
+      assert.equal(detail.violations.length, 1);
+      assert.equal(detail.violations[0].field?.elements[0].fieldName, 'exponent');
+      assert.equal(err.rawMessage, `request validation failed: exponent: ${detail.violations[0].message}`);
       return true;
     });
     assert.equal(called, false, 'next should not be called for invalid request');
+  });
+
+  it('checks each message of a request stream', async () => {
+    const received: number[] = [];
+    const handler = interceptor(async (req: any) => {
+      for await (const message of req.message) {
+        received.push(message.exponent);
+      }
+      return { stream: false, header: new Headers(), trailer: new Headers(), message: create(DecimalSchema) } as any;
+    });
+    async function* messages() {
+      yield create(DecimalSchema, { exponent: 2 });
+      yield create(DecimalSchema, { exponent: 100 });
+    }
+    await assert.rejects(() => handler({ ...makeReq(create(DecimalSchema)), stream: true, message: messages() } as any), (err: any) => {
+      assert.ok(err instanceof ConnectError);
+      assert.equal(err.code, Code.InvalidArgument);
+      assert.match(err.rawMessage, /^request validation failed: exponent: /);
+      return true;
+    });
+    assert.deepEqual(received, [2], 'the handler gets only the valid message');
+  });
+
+  it('rejects a request with a rule that cannot be evaluated with Code.InvalidArgument', async () => {
+    let called = false;
+    const handler = interceptor((req: any) => {
+      called = true;
+      return Promise.resolve({ stream: false, header: new Headers(), trailer: new Headers(), message: create(DecimalSchema) });
+    });
+    const schema = unevaluableRuleSchema();
+    const message = create(schema);
+    const result = validator.validate(schema, message);
+    assert.equal(result.kind, 'error');
+    const req = makeReq(message as unknown as Decimal);
+    await assert.rejects(() => handler({ ...req, method: { ...req.method, input: schema } } as any), (err: any) => {
+      assert.ok(err instanceof ConnectError);
+      assert.equal(err.code, Code.InvalidArgument);
+      assert.equal(err.rawMessage, `request validation error: ${result.error!.message}`);
+      return true;
+    });
+    assert.equal(called, false, 'next should not be called');
   });
 });
 

@@ -5,10 +5,11 @@ import build.buf.protovalidate.ValidatorFactory;
 
 /**
  * Internal holder for a process-wide {@link Validator} singleton used by the
- * {@link ResponseValidationInterceptor} and the public {@link Validate} helper.
+ * {@link RequestValidationInterceptor}, the {@link ResponseValidationInterceptor} and the
+ * public {@link Validate} helper.
  *
  * <p>The validator instance is thread-safe and reasonably expensive to construct,
- * so we share a single instance across both call sites.
+ * so we share a single instance across all call sites.
  */
 final class Validators {
 

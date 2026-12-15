@@ -86,6 +86,8 @@ The server listens on `PORT` and serves Connect and gRPC over HTTP/1.1 and HTTP/
 5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
 6. **Step 2.6** *(Optional)* If your `PayOut` handler responds with `manual_aml_check`, report the outcome of your AML check via `CompleteManualAmlCheck` (see `internal/complete_manual_aml_check.go`).
 
+The SDK validates each request against the rules in the protos before it calls your handler. A request that breaks a rule is refused with `connect.CodeInvalidArgument` and is not logged.
+
 ### Phase 3: Payment Intent Flow
 
 The payment intent flow is independent of Phase 2. It is an asynchronous pay-in flow where an end-user pays a pay-in provider in fiat (bank transfer, mobile money, etc.) and a beneficiary provider receives settlement on the crypto side. Quotes are indicative until funds are received, settlement happens periodically, and a confirmation code links the end-user's payment back to a specific payment intent.

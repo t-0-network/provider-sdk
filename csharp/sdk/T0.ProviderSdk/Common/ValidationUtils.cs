@@ -10,7 +10,7 @@ using ProtoValidate;
 namespace T0.ProviderSdk.Common;
 
 /// <summary>
-/// Response validation shared by <see cref="Provider.Validate"/> and
+/// Validation shared by <see cref="Provider.Validate"/> and
 /// <see cref="Provider.ValidationInterceptor"/>, so both give the same answer for the same message.
 /// </summary>
 internal static class ValidationUtils
@@ -55,7 +55,7 @@ internal static class ValidationUtils
     /// Validates <paramref name="message"/> against every one of its rules. Returns null when it
     /// passes.
     /// </summary>
-    internal static ResponseValidationFailure? ValidateResponse(IMessage message)
+    internal static ValidationFailure? Validate(IMessage message)
     {
         ValidationResult result;
         try
@@ -66,9 +66,9 @@ internal static class ValidationUtils
         {
             // A rule that could not be compiled (CompilationException) or evaluated
             // (ExecutionException).
-            return new ResponseValidationFailure(Unevaluable: true, e.Message);
+            return new ValidationFailure(Unevaluable: true, e.Message);
         }
-        return result.IsSuccess ? null : new ResponseValidationFailure(Unevaluable: false, FormatViolations(result));
+        return result.IsSuccess ? null : new ValidationFailure(Unevaluable: false, FormatViolations(result));
     }
 
     // Each violation as "<field path>: <message>", joined by "; ", as every SDK formats them.
@@ -144,15 +144,23 @@ internal static class ValidationUtils
 }
 
 /// <summary>
-/// Why a response fails validation: its violations, formatted (<see cref="Unevaluable"/> false), or
+/// Why a message fails validation: its violations, formatted (<see cref="Unevaluable"/> false), or
 /// the cause of a rule ProtoValidate could not compile or evaluate (<see cref="Unevaluable"/> true).
 /// </summary>
-internal sealed record ResponseValidationFailure(bool Unevaluable, string Detail)
+internal sealed record ValidationFailure(bool Unevaluable, string Detail)
 {
     /// <summary>
-    /// The error every SDK answers with: Internal "response validation failed: &lt;violations&gt;",
+    /// The error every SDK answers an invalid request with: InvalidArgument
+    /// "request validation failed: &lt;violations&gt;", or InvalidArgument "request validation error:
+    /// &lt;cause&gt;" for a rule that cannot be evaluated.
+    /// </summary>
+    internal RpcException ToRequestException() => new(new Status(StatusCode.InvalidArgument,
+        Unevaluable ? Messages.RequestValidationError(Detail) : Messages.RequestInvalid(Detail)));
+
+    /// <summary>
+    /// The error every SDK answers an invalid response with: Internal "response validation failed: &lt;violations&gt;",
     /// or Internal "response validation error: &lt;cause&gt;" for a rule that cannot be evaluated.
     /// </summary>
-    internal RpcException ToRpcException() => new(new Status(StatusCode.Internal,
+    internal RpcException ToResponseException() => new(new Status(StatusCode.Internal,
         Unevaluable ? Messages.ResponseValidationError(Detail) : Messages.ResponseInvalid(Detail)));
 }

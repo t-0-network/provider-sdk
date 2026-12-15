@@ -27,7 +27,6 @@ import (
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpchealth"
-	"github.com/t-0-network/provider-sdk/go/api/tzero/v1/common"
 	"github.com/t-0-network/provider-sdk/go/api/tzero/v1/manage/kyc_sharing/kyc_sharingconnect"
 	"github.com/t-0-network/provider-sdk/go/api/tzero/v1/payment"
 	"github.com/t-0-network/provider-sdk/go/api/tzero/v1/payment/paymentconnect"
@@ -210,12 +209,9 @@ func cmdCallPayOut() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	resp, err := client.PayOut(ctx, connect.NewRequest(&payment.PayoutRequest{
-		PaymentId: 42,
-		PayoutId:  1,
-		Currency:  "EUR",
-		Amount:    &common.Decimal{Unscaled: 100, Exponent: 0},
-	}))
+	request := newPayOutRequest(person())
+	request.PaymentId = 42
+	resp, err := client.PayOut(ctx, connect.NewRequest(request))
 	if err != nil {
 		fmt.Printf("ERROR: %v\n", err)
 		os.Exit(1)

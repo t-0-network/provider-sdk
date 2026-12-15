@@ -130,11 +130,15 @@ A provider server receives unary calls only; Go is the exception (V9). `server_c
 - Check: `server_cases` (`response-invalid*`); `field_path_cases`; C# `PredefinedRuleTests`.
 - Exception: Node needs the application's rules in the `registry` option of `createService`, `createHandler` and `validate`, because protobuf-es has no global registry. The other SDKs find them with no configuration.
 
+### V13. Request validation
+- Rule: a request that passed the signature check is checked against its protovalidate rules before the handler runs. One that breaks a rule, and one with a rule that cannot be evaluated, are InvalidArgument and are not logged. Violations are written, and the application's own rules are found, as in V12. In Go this covers each message of a request stream too (V9).
+- Check: `server_cases` (`request-invalid`); per-SDK tests of a rule that cannot be evaluated and, in Java, Python and C#, of an application's predefined rule.
+
 ### Error codes and messages
 
 | Code | `messages` entry |
 |---|---|
-| InvalidArgument | `missing_header`, `invalid_header_encoding`, `timestamp_not_decimal`, `timestamp_out_of_range`, `timestamp_outside_window` |
+| InvalidArgument | `missing_header`, `invalid_header_encoding`, `timestamp_not_decimal`, `timestamp_out_of_range`, `timestamp_outside_window`, `request_invalid`, `request_validation_error` |
 | Unauthenticated | `unknown_public_key` (any `X-Public-Key` that is not the network key, malformed or not), `signature_verification_failed`, `no_first_message`, `truncated_first_message`, `request_body_read_failed` |
 | ResourceExhausted | `body_too_large` |
 | Unimplemented | `get_not_supported` |
@@ -162,7 +166,6 @@ Differences that belong to no single rule above.
 - **Options of one stack:** Go's read, write, read-header and shutdown timeouts and TLS configuration; Java's metadata size and handshake timeout; the streaming internals of each client.
 - **Node only:** `createRequestVerifier` and `createRequestDecoder`, for servers that are not built on `node:http`. They raise the server's messages. `networkRegistry` and `createNetworkValidationInterceptor` stay for compatibility.
 - **Go only:** the `signature` package, which verifies requests signed by keys that the caller resolves. The T-0 backend verifies the calls of providers with it. It raises the server's messages, and answers with a resolver's own `*connect.Error` unchanged.
-- **Request validation:** only the Go and Node servers validate incoming requests ([#401](https://github.com/t-0-network/provider-sdk/issues/401)).
 - **Deprecated, not removed:** C#'s `ISigner`. Java's `DigestSigner` is the functional interface of S7.
 - **Header names** are standalone constants in Go and Python, and members of one holder in Node, Java and C#.
 - **Java starter:** SIGINT and SIGTERM end it with the JVM's 130 or 143. The other starters exit 0.

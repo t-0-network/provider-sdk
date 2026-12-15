@@ -49,6 +49,8 @@ internal static class Messages
     internal const string SignatureVerificationFailed = "signature verification failed";
     internal static string BodyTooLarge(long limit) => $"max payload size of {limit} bytes exceeded";
     internal static string UnknownService(string service) => $"unknown service '{service}'";
+    internal static string RequestInvalid(string violations) => $"request validation failed: {violations}";
+    internal static string RequestValidationError(string cause) => $"request validation error: {cause}";
     internal static string ResponseInvalid(string violations) => $"response validation failed: {violations}";
     internal static string ResponseValidationError(string cause) => $"response validation error: {cause}";
 }

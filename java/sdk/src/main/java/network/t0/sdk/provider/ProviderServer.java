@@ -21,8 +21,11 @@ import java.util.concurrent.TimeUnit;
 /**
  * A gRPC server that handles requests from the T-0 Network with automatic signature verification.
  *
- * <p>The server automatically verifies request signatures from the T-0 Network
- * before passing requests to the provider's service implementation.
+ * <p>The server verifies the signature of each request from the T-0 Network and validates the
+ * request against its protovalidate rules before passing it to the provider's service
+ * implementation. A request that breaks a rule is refused with INVALID_ARGUMENT
+ * {@code "request validation failed: <field path>: <message>"}. Responses are validated too
+ * ({@link ResponseValidationInterceptor}).
  *
  * <p>Example usage:
  * <pre>{@code
@@ -358,7 +361,8 @@ public final class ProviderServer implements Closeable {
         private Server buildGrpcServer() {
             SignatureVerificationInterceptor verificationInterceptor =
                     new SignatureVerificationInterceptor(networkPublicKey);
-            ResponseValidationInterceptor validationInterceptor = new ResponseValidationInterceptor(
+            RequestValidationInterceptor requestValidation = new RequestValidationInterceptor();
+            ResponseValidationInterceptor responseValidation = new ResponseValidationInterceptor(
                     sdkLogger, sdkVersion != null ? sdkVersion : HealthServiceImpl.SDK_VERSION);
 
             NettyServerBuilder builder = NettyServerBuilder.forPort(port)
@@ -367,20 +371,21 @@ public final class ProviderServer implements Closeable {
                     .maxInboundMetadataSize(maxInboundMetadataSize)
                     .handshakeTimeout(handshakeTimeout, handshakeTimeoutUnit);
 
-            // Validation goes on the typed definition, where it sees the response messages; the
-            // signature check goes outside useInputStreamMessages, where it sees the request bytes.
+            // Validation goes on the typed definition, where it sees the request and response messages;
+            // the signature check goes outside useInputStreamMessages, where it sees the request bytes,
+            // so it runs before a request is decoded and validated.
             List<String> registeredFqns = new ArrayList<>(services.size() + 1);
             for (BindableService service : services) {
                 ServerServiceDefinition originalDefinition = service.bindService();
                 registeredFqns.add(originalDefinition.getServiceDescriptor().getName());
                 ServerServiceDefinition withInputStream = ServerInterceptors.useInputStreamMessages(
-                        ServerInterceptors.intercept(originalDefinition, validationInterceptor));
+                        ServerInterceptors.intercept(originalDefinition, responseValidation, requestValidation));
                 builder.addService(ServerInterceptors.intercept(withInputStream, verificationInterceptor));
             }
 
             // Health is the only service this transport mounts on its own — see
             // docs/HEALTH_SERVICE.md. It inherits the same signature-verification
-            // and response-validation interceptors, so the probe is signed like any
+            // and validation interceptors, so the probe is signed like any
             // other call, plus one that stamps the SDK identity onto its responses
             // and nothing else's.
             //
@@ -390,7 +395,7 @@ public final class ProviderServer implements Closeable {
             registeredFqns.add(HealthGrpc.SERVICE_NAME);
             BindableService healthSvc = new HealthServiceImpl(new HashSet<>(registeredFqns));
             ServerServiceDefinition healthDef = ServerInterceptors.useInputStreamMessages(
-                    ServerInterceptors.intercept(healthSvc.bindService(), validationInterceptor));
+                    ServerInterceptors.intercept(healthSvc.bindService(), responseValidation, requestValidation));
             builder.addService(ServerInterceptors.intercept(healthDef,
                     HealthServiceImpl.sdkIdentityInterceptor(sdkVersion), verificationInterceptor));
 

@@ -42,6 +42,7 @@ from tzero.v1.payment.quote_connect import (
     QuoteServiceWSGIApplication,
 )
 
+from ..valid_requests import pay_out
 from .unevaluable_rule import TYPE_NAME as UNEVALUABLE_TYPE_NAME
 from .unevaluable_rule import UnevaluableRule
 from .unevaluable_rule import cause as unevaluable_cause
@@ -55,6 +56,7 @@ OTHER_PUBLIC_KEY = "0x049bb924680bfba3f64d924bf9040c45dcc215b124b5b9ee73ca8e32c0
 
 CHECK_PATH = "/grpc.health.v1.Health/Check"
 PAY_OUT_PATH = "/tzero.v1.payment.ProviderService/PayOut"
+PAY_OUT_BODY = pay_out().SerializeToString()
 
 BUILDERS = [pytest.param(new_asgi_app, id="asgi"), pytest.param(new_wsgi_app, id="wsgi")]
 TRANSPORTS = ["asgi", "wsgi"]
@@ -679,7 +681,8 @@ async def test_handler_that_awaits_answers_while_the_client_stays_connected():
     """A handler that awaits, as the starter's pay_out awaits FinalizePayout, runs to its answer:
     it is not cancelled as if the client had disconnected."""
     app = new_asgi_app(PUBLIC_KEY, handler(ProviderServiceASGIApplication, _AwaitingProviderService()))
-    answer = await asyncio.wait_for(_call_asgi(app, PAY_OUT_PATH, _signed_headers()), timeout=ANSWER_TIMEOUT)
+    call = _call_asgi(app, PAY_OUT_PATH, _headers_signing(PAY_OUT_BODY), PAY_OUT_BODY)
+    answer = await asyncio.wait_for(call, timeout=ANSWER_TIMEOUT)
     assert answer == ("ok", "")
 
 
@@ -747,7 +750,8 @@ def _report_of(transport: str, version: str | None) -> tuple[str, str]:
                 version=version,
             )
             health = asyncio.run(_send_asgi(app, CHECK_PATH, _signed_headers()))[0]["headers"]
-            assert asyncio.run(_call_asgi(app, PAY_OUT_PATH, _signed_headers()))[0] == "internal"
+            call = _call_asgi(app, PAY_OUT_PATH, _headers_signing(PAY_OUT_BODY), PAY_OUT_BODY)
+            assert asyncio.run(call)[0] == "internal"
         else:
             app = new_wsgi_app(
                 PUBLIC_KEY,
@@ -769,7 +773,7 @@ def _report_of(transport: str, version: str | None) -> tuple[str, str]:
                 environ["HTTP_" + name.upper().replace("-", "_")] = value
             b"".join(app(environ, lambda status, headers, exc_info=None: captured.append(headers)))
             health = captured[0]
-            assert _call_wsgi(app, PAY_OUT_PATH, _signed_headers())[0] == "internal"
+            assert _call_wsgi(app, PAY_OUT_PATH, _headers_signing(PAY_OUT_BODY), PAY_OUT_BODY)[0] == "internal"
     finally:
         logger.removeHandler(records)
     [record] = records.records
@@ -813,7 +817,7 @@ def test_response_rule_that_cannot_be_evaluated_is_internal(transport):
                 logger=logger,
                 version="9.9.9-test",
             )
-            answer = asyncio.run(_call_asgi(app, PAY_OUT_PATH, _signed_headers()))
+            answer = asyncio.run(_call_asgi(app, PAY_OUT_PATH, _headers_signing(PAY_OUT_BODY), PAY_OUT_BODY))
         else:
             app = new_wsgi_app(
                 PUBLIC_KEY,
@@ -821,7 +825,7 @@ def test_response_rule_that_cannot_be_evaluated_is_internal(transport):
                 logger=logger,
                 version="9.9.9-test",
             )
-            answer = _call_wsgi(app, PAY_OUT_PATH, _signed_headers())
+            answer = _call_wsgi(app, PAY_OUT_PATH, _headers_signing(PAY_OUT_BODY), PAY_OUT_BODY)
     finally:
         logger.removeHandler(records)
     assert answer == ("internal", f"response validation error: {unevaluable_cause()}")

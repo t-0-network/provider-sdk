@@ -1,4 +1,4 @@
-"""Tests for the protovalidate response interceptors of the provider."""
+"""Tests for the protovalidate interceptors of the provider: requests and responses."""
 
 from __future__ import annotations
 
@@ -22,15 +22,79 @@ from t0_provider_sdk.provider.validate_response import (
     ValidationInterceptorSync,
 )
 
+from .predefined_rule import PredefinedRule
+from .unevaluable_rule import UnevaluableRule
+from .unevaluable_rule import cause as unevaluable_cause
+
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
+
+# A valid request, for the tests about responses.
+REQUEST = Decimal(exponent=2)
 
 
 class FakeContext:
     """Minimal RequestContext stub for interceptor tests."""
 
     pass
+
+
+# ---------------------------------------------------------------------------
+# Server-side: request validation
+# ---------------------------------------------------------------------------
+
+
+async def _intercept(kind: str, request: object) -> tuple[ConnectError, list[object]]:
+    """The error the async or sync interceptor raises for request, and the requests its handler got."""
+    served: list[object] = []
+
+    async def call_next(req, ctx):
+        served.append(req)
+        return REQUEST
+
+    def call_next_sync(req, ctx):
+        served.append(req)
+        return REQUEST
+
+    with pytest.raises(ConnectError) as exc_info:
+        if kind == "async":
+            await ValidationInterceptor().intercept_unary(call_next, request, FakeContext())
+        else:
+            ValidationInterceptorSync().intercept_unary_sync(call_next_sync, request, FakeContext())
+    return exc_info.value, served
+
+
+@pytest.mark.parametrize("kind", ["async", "sync"])
+class TestRequestValidation:
+    """A request that fails validation is refused with INVALID_ARGUMENT before the handler runs."""
+
+    async def test_invalid_request(self, kind):
+        with pytest.raises(protovalidate.ValidationError) as broken:
+            protovalidate.validate(Decimal(exponent=100))
+        [violation] = broken.value.violations
+
+        error, served = await _intercept(kind, Decimal(exponent=100))
+
+        assert error.code == Code.INVALID_ARGUMENT
+        assert error.message == f"request validation failed: exponent: {violation.proto.message}"
+        assert served == []
+
+    async def test_rule_that_cannot_be_evaluated(self, kind):
+        error, served = await _intercept(kind, UnevaluableRule())
+
+        assert error.code == Code.INVALID_ARGUMENT
+        assert error.message == f"request validation error: {unevaluable_cause()}"
+        assert served == []
+
+    async def test_predefined_rule_of_the_application(self, kind):
+        """A rule the application declares in its own protos applies with no configuration."""
+        error, served = await _intercept(kind, PredefinedRule(to="abc"))
+
+        assert error.code == Code.INVALID_ARGUMENT
+        assert error.message == "request validation failed: to: must start with 0x"
+        assert served == []
 
 
 # ---------------------------------------------------------------------------
@@ -52,7 +116,7 @@ class TestResponseValidation:
         async def call_next(req, ctx):
             return response
 
-        result = await interceptor.intercept_unary(call_next, None, FakeContext())
+        result = await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
         assert result is response
 
     @pytest.mark.asyncio
@@ -63,7 +127,7 @@ class TestResponseValidation:
             return response
 
         with pytest.raises(ConnectError) as exc_info:
-            await interceptor.intercept_unary(call_next, None, FakeContext())
+            await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
         assert exc_info.value.code == Code.INTERNAL
         assert "response validation failed" in str(exc_info.value)
 
@@ -75,7 +139,7 @@ class TestResponseValidation:
             return response
 
         with pytest.raises(ConnectError) as exc_info:
-            await interceptor.intercept_unary(call_next, None, FakeContext())
+            await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
         assert exc_info.value.code == Code.INTERNAL
 
     @pytest.mark.asyncio
@@ -85,7 +149,7 @@ class TestResponseValidation:
         async def call_next(req, ctx):
             return response
 
-        result = await interceptor.intercept_unary(call_next, None, FakeContext())
+        result = await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
         assert result is response
 
     @pytest.mark.asyncio
@@ -96,7 +160,7 @@ class TestResponseValidation:
             async def call_next(req, ctx, r=response):
                 return r
 
-            result = await interceptor.intercept_unary(call_next, None, FakeContext())
+            result = await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
             assert result.exponent == exp
 
     @pytest.mark.asyncio
@@ -108,7 +172,7 @@ class TestResponseValidation:
                 return r
 
             with pytest.raises(ConnectError) as exc_info:
-                await interceptor.intercept_unary(call_next, None, FakeContext())
+                await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
             assert exc_info.value.code == Code.INTERNAL
 
 
@@ -121,13 +185,13 @@ class TestResponseValidationSync:
 
     def test_valid_response_passes(self, interceptor):
         response = Decimal(unscaled=100, exponent=2)
-        result = interceptor.intercept_unary_sync(lambda req, ctx: response, None, FakeContext())
+        result = interceptor.intercept_unary_sync(lambda req, ctx: response, REQUEST, FakeContext())
         assert result is response
 
     def test_invalid_response_returns_internal(self, interceptor):
         response = Decimal(exponent=100)
         with pytest.raises(ConnectError) as exc_info:
-            interceptor.intercept_unary_sync(lambda req, ctx: response, None, FakeContext())
+            interceptor.intercept_unary_sync(lambda req, ctx: response, REQUEST, FakeContext())
         assert exc_info.value.code == Code.INTERNAL
 
 
@@ -210,7 +274,7 @@ class TestValidationInterceptorLogger:
 
         ctx = request_context("PayOut")
         with pytest.raises(ConnectError):
-            await interceptor.intercept_unary(call_next, None, ctx)
+            await interceptor.intercept_unary(call_next, REQUEST, ctx)
 
         assert len(handler.records) == 1
         record = handler.records[0]
@@ -227,7 +291,7 @@ class TestValidationInterceptorLogger:
         ctx = request_context("PayOutSync")
 
         with pytest.raises(ConnectError):
-            interceptor.intercept_unary_sync(lambda req, ctx: response, None, ctx)
+            interceptor.intercept_unary_sync(lambda req, ctx: response, REQUEST, ctx)
 
         assert len(handler.records) == 1
         record = handler.records[0]
@@ -245,7 +309,7 @@ class TestValidationInterceptorLogger:
         async def call_next(req, ctx):
             return response
 
-        await interceptor.intercept_unary(call_next, None, FakeContext())
+        await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
         assert handler.records == []
 
     @pytest.mark.asyncio
@@ -264,7 +328,7 @@ class TestValidationInterceptorLogger:
                 return response
 
             with pytest.raises(ConnectError):
-                await interceptor.intercept_unary(call_next, None, FakeContext())
+                await interceptor.intercept_unary(call_next, REQUEST, FakeContext())
 
             assert len(handler.records) == 1
             assert handler.records[0].levelno == logging.ERROR

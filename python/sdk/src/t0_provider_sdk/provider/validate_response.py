@@ -1,10 +1,14 @@
-"""ConnectRPC interceptor that validates provider responses against buf.validate rules.
+"""ConnectRPC interceptors that validate requests and provider responses against buf.validate rules.
+
+An invalid request is refused with Code.INVALID_ARGUMENT ("request validation failed: <violations>")
+before the handler runs. So is a request with a rule protovalidate cannot compile or evaluate
+("request validation error: <cause>"). Neither is logged.
 
 Invalid responses are rejected with Code.INTERNAL since they indicate
 a provider implementation bug, not a client error. So is a response with a rule
 protovalidate cannot compile or evaluate ("response validation error: <cause>").
 
-The interceptor also emits one ``error``-level log line before re-raising so
+For a response the interceptor also emits one ``error``-level log line before re-raising so
 providers see the failure in their own logs even when they don't wrap their
 responses with :func:`t0_provider_sdk.provider.validate.validate`. The logger
 is overridable via the constructor; the default is
@@ -22,7 +26,12 @@ from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 from connectrpc.request import RequestContext
 
-from t0_provider_sdk._messages import RESPONSE_INVALID, RESPONSE_VALIDATION_ERROR
+from t0_provider_sdk._messages import (
+    REQUEST_INVALID,
+    REQUEST_VALIDATION_ERROR,
+    RESPONSE_INVALID,
+    RESPONSE_VALIDATION_ERROR,
+)
 from t0_provider_sdk.provider._sdk_version import _reported_version
 from t0_provider_sdk.provider.validate import _RULE_ERRORS, _cause, _get_validator, _violations
 
@@ -82,6 +91,17 @@ def _log_validation_error(
     )
 
 
+def _check_request(validator: protovalidate.Validator, request: Any) -> None:
+    """Validate request; on failure, raise ConnectError INVALID_ARGUMENT
+    ("request validation failed: ..." or "request validation error: ...")."""
+    try:
+        validator.validate(request)
+    except protovalidate.ValidationError as e:
+        raise ConnectError(Code.INVALID_ARGUMENT, REQUEST_INVALID.format(violations=_violations(e))) from e
+    except _RULE_ERRORS as e:
+        raise ConnectError(Code.INVALID_ARGUMENT, REQUEST_VALIDATION_ERROR.format(cause=_cause(e))) from e
+
+
 def _check_response(
     validator: protovalidate.Validator,
     logger: logging.Logger,
@@ -104,7 +124,7 @@ def _check_response(
 
 
 class ValidationInterceptor:
-    """Async ConnectRPC unary interceptor that validates responses against proto rules.
+    """Async ConnectRPC unary interceptor that validates requests and responses against proto rules.
 
     version is the SDK version its log line reports (``sdk_version``): new_asgi_app passes its own
     ``version`` override; None or a blank value means this SDK's version.
@@ -121,13 +141,14 @@ class ValidationInterceptor:
         request: Any,
         ctx: RequestContext[Any, Any],
     ) -> Any:
+        _check_request(self._validator, request)
         response = await call_next(request, ctx)
         _check_response(self._validator, self._logger, self._version, response, ctx)
         return response
 
 
 class ValidationInterceptorSync:
-    """Sync ConnectRPC unary interceptor that validates responses against proto rules.
+    """Sync ConnectRPC unary interceptor that validates requests and responses against proto rules.
 
     version: as for ValidationInterceptor (new_wsgi_app passes its own ``version`` override).
     """
@@ -143,6 +164,7 @@ class ValidationInterceptorSync:
         request: Any,
         ctx: RequestContext[Any, Any],
     ) -> Any:
+        _check_request(self._validator, request)
         response = call_next(request, ctx)
         _check_response(self._validator, self._logger, self._version, response, ctx)
         return response

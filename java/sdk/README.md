@@ -48,7 +48,7 @@ ProviderServer server = ProviderServer.create(8080, networkPublicKeyHex)
 server.awaitTermination();
 ```
 
-The server verifies every request before your service sees it, validates your responses, and answers the health check itself.
+The server verifies and validates every request before your service sees it, validates your responses, and answers the health check itself.
 
 ## Raw bytes
 

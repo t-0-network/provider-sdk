@@ -23,9 +23,6 @@ public class PaymentIntentBeneficiaryHandler(ILogger<PaymentIntentBeneficiaryHan
                     "payment intent {PaymentIntentId}: funds received, payment_method={PaymentMethod} transaction_reference={TransactionReference}",
                     request.PaymentIntentId, request.FundsReceived.PaymentMethod, request.FundsReceived.TransactionReference);
                 break;
-            default:
-                logger.LogInformation("payment intent {PaymentIntentId}: unknown update variant", request.PaymentIntentId);
-                break;
         }
 
         return Task.FromResult(new PaymentIntentUpdateResponse());

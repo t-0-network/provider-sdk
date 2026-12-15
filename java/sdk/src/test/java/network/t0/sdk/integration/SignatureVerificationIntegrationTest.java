@@ -11,6 +11,9 @@ import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
 import io.grpc.MethodDescriptor;
 import io.grpc.StatusRuntimeException;
+import io.grpc.health.v1.HealthCheckRequest;
+import io.grpc.health.v1.HealthCheckResponse;
+import io.grpc.health.v1.HealthGrpc;
 import io.grpc.okhttp.OkHttpChannelBuilder;
 import io.grpc.stub.StreamObserver;
 import network.t0.sdk.common.Headers;
@@ -152,15 +155,7 @@ class SignatureVerificationIntegrationTest {
             // Create NetworkClient that signs with NETWORK_PRIVATE_KEY
             Signer networkSigner = Signer.fromHex(NETWORK_PRIVATE_KEY);
             try (var client = createClient(networkSigner)) {
-                PayoutRequest request = PayoutRequest.newBuilder()
-                        .setPaymentId(12345)
-                        .setPayoutId(67890)
-                        .setCurrency("USD")
-                        .setClientQuoteId("quote-abc-123")
-                        .setPayInProviderId(42)
-                        .build();
-
-                PayoutResponse response = client.stub().payOut(request);
+                PayoutResponse response = client.stub().payOut(ValidRequests.payOut());
 
                 assertThat(response.hasAccepted()).isTrue();
             }
@@ -175,10 +170,7 @@ class SignatureVerificationIntegrationTest {
             try (var client = createClient(networkSigner)) {
                 for (int i = 0; i < 5; i++) {
                     UpdateLimitRequest request = UpdateLimitRequest.newBuilder()
-                            .addLimits(UpdateLimitRequest.Limit.newBuilder()
-                                    .setVersion(i)
-                                    .setCounterpartId(i * 100)
-                                    .build())
+                            .addLimits(ValidRequests.limit(i + 1))
                             .build();
 
                     UpdateLimitResponse response = client.stub().updateLimit(request);
@@ -195,35 +187,27 @@ class SignatureVerificationIntegrationTest {
 
             try (var client = createClient(networkSigner)) {
                 // PayOut
-                PayoutResponse payoutResponse = client.stub().payOut(PayoutRequest.newBuilder()
-                        .setPaymentId(1)
-                        .setPayoutId(1)
-                        .setCurrency("USD")
-                        .build());
+                PayoutResponse payoutResponse = client.stub().payOut(ValidRequests.payOut());
                 assertThat(payoutResponse.hasAccepted()).isTrue();
 
                 // UpdatePayment
                 UpdatePaymentResponse updatePaymentResponse = client.stub().updatePayment(
-                        UpdatePaymentRequest.newBuilder()
-                                .setPaymentId(1)
-                                .build());
+                        ValidRequests.updatePayment());
                 assertThat(updatePaymentResponse).isNotNull();
 
                 // UpdateLimit
                 UpdateLimitResponse updateLimitResponse = client.stub().updateLimit(
-                        UpdateLimitRequest.getDefaultInstance());
+                        ValidRequests.updateLimit());
                 assertThat(updateLimitResponse).isNotNull();
 
                 // AppendLedgerEntries
                 AppendLedgerEntriesResponse ledgerResponse = client.stub().appendLedgerEntries(
-                        AppendLedgerEntriesRequest.getDefaultInstance());
+                        ValidRequests.appendLedgerEntries());
                 assertThat(ledgerResponse).isNotNull();
 
                 // ApprovePaymentQuotes
                 ApprovePaymentQuoteResponse approveResponse = client.stub().approvePaymentQuotes(
-                        ApprovePaymentQuoteRequest.newBuilder()
-                                .setPaymentId(1)
-                                .build());
+                        ValidRequests.approvePaymentQuotes());
                 assertThat(approveResponse.hasAccepted()).isTrue();
             }
         }
@@ -309,7 +293,7 @@ class SignatureVerificationIntegrationTest {
             startServer("0x" + NETWORK_COMPRESSED_PUBLIC_KEY_HEX);
 
             try (var client = createClient(Signer.fromHex(NETWORK_PRIVATE_KEY))) {
-                assertThat(client.stub().updateLimit(UpdateLimitRequest.getDefaultInstance())).isNotNull();
+                assertThat(client.stub().updateLimit(ValidRequests.updateLimit())).isNotNull();
             }
         }
 
@@ -334,9 +318,7 @@ class SignatureVerificationIntegrationTest {
                         channel,
                         replacePublicKeyHeader(publicKeyHeader),
                         SigningInterceptors.withClock(Signer.fromHex(NETWORK_PRIVATE_KEY), Clock.systemUTC()));
-                return ProviderServiceGrpc.newBlockingStub(intercepted).updateLimit(UpdateLimitRequest.newBuilder()
-                        .addLimits(UpdateLimitRequest.Limit.newBuilder().setVersion(1).setCounterpartId(100).build())
-                        .build());
+                return ProviderServiceGrpc.newBlockingStub(intercepted).updateLimit(ValidRequests.updateLimit());
             } finally {
                 channel.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
             }
@@ -469,14 +451,7 @@ class SignatureVerificationIntegrationTest {
                 ProviderServiceGrpc.ProviderServiceBlockingStub stub =
                         ProviderServiceGrpc.newBlockingStub(intercepted);
 
-                PayoutRequest request = PayoutRequest.newBuilder()
-                        .setPaymentId(12345)
-                        .setPayoutId(67890)
-                        .setCurrency("USD")
-                        .setClientQuoteId("framed-test")
-                        .build();
-
-                PayoutResponse response = stub.payOut(request);
+                PayoutResponse response = stub.payOut(ValidRequests.payOut());
                 assertThat(response.hasAccepted()).isTrue();
             } finally {
                 channel.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
@@ -671,9 +646,11 @@ class SignatureVerificationIntegrationTest {
             startServer(NETWORK_PUBLIC_KEY_HEX);
             Signer networkSigner = Signer.fromHex(NETWORK_PRIVATE_KEY);
 
-            try (var client = createClient(networkSigner)) {
-                UpdateLimitResponse response = client.stub().updateLimit(UpdateLimitRequest.getDefaultInstance());
-                assertThat(response).isNotNull();
+            // Check: the one request of a provider server that is valid with no field set.
+            try (var client = BlockingNetworkClient.create(
+                    "http://localhost:" + server.getPort(), networkSigner, HealthGrpc::newBlockingStub)) {
+                assertThat(client.stub().check(HealthCheckRequest.getDefaultInstance()).getStatus())
+                        .isEqualTo(HealthCheckResponse.ServingStatus.SERVING);
             }
         }
 
@@ -686,10 +663,7 @@ class SignatureVerificationIntegrationTest {
             try (var client = createClient(networkSigner)) {
                 UpdateLimitRequest.Builder requestBuilder = UpdateLimitRequest.newBuilder();
                 for (int i = 0; i < 100; i++) {
-                    requestBuilder.addLimits(UpdateLimitRequest.Limit.newBuilder()
-                            .setVersion(i)
-                            .setCounterpartId(i * 1000)
-                            .build());
+                    requestBuilder.addLimits(ValidRequests.limit((i + 1) * 1000));
                 }
                 UpdateLimitRequest request = requestBuilder.build();
 
