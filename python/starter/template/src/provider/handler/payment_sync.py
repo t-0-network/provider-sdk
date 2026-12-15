@@ -39,11 +39,13 @@ class ProviderServiceSyncImplementation:
         self._network_client = network_client
 
     # TODO: Step 2.1 implement how you handle updates of payment initiated by you
-    def update_payment(self, request: UpdatePaymentRequest, ctx: RequestContext) -> UpdatePaymentResponse:
+    def update_payment(
+        self, request: UpdatePaymentRequest, ctx: RequestContext[UpdatePaymentRequest, UpdatePaymentResponse]
+    ) -> UpdatePaymentResponse:
         return UpdatePaymentResponse()
 
     # TODO: Step 2.4 implement how you do payouts (payments initiated by your counterparts)
-    def pay_out(self, request: PayoutRequest, ctx: RequestContext) -> PayoutResponse:
+    def pay_out(self, request: PayoutRequest, ctx: RequestContext[PayoutRequest, PayoutResponse]) -> PayoutResponse:
         # optional: if this payout requires a manual AML check on your side, return
         # PayoutResponse(manual_aml_check=PayoutResponse.ManualAmlCheck()) here, before making the
         # payout, and report the check outcome later via complete_manual_aml_check.py. Do not
@@ -71,20 +73,26 @@ class ProviderServiceSyncImplementation:
         # optional: if your provider has multiple legal entities, set legal_entity_id
         return validate(PayoutResponse(accepted=PayoutResponse.Accepted()))
 
-    def update_limit(self, request: UpdateLimitRequest, ctx: RequestContext) -> UpdateLimitResponse:
+    def update_limit(
+        self, request: UpdateLimitRequest, ctx: RequestContext[UpdateLimitRequest, UpdateLimitResponse]
+    ) -> UpdateLimitResponse:
         # TODO: optionally implement handling of the notifications about
         # updates on your limits and limits usage
         return UpdateLimitResponse()
 
     def append_ledger_entries(
-        self, request: AppendLedgerEntriesRequest, ctx: RequestContext
+        self,
+        request: AppendLedgerEntriesRequest,
+        ctx: RequestContext[AppendLedgerEntriesRequest, AppendLedgerEntriesResponse],
     ) -> AppendLedgerEntriesResponse:
         # TODO: optionally implement handling of the notifications about
         # new ledger transactions and new ledger entries
         return AppendLedgerEntriesResponse()
 
     def approve_payment_quotes(
-        self, request: ApprovePaymentQuoteRequest, ctx: RequestContext
+        self,
+        request: ApprovePaymentQuoteRequest,
+        ctx: RequestContext[ApprovePaymentQuoteRequest, ApprovePaymentQuoteResponse],
     ) -> ApprovePaymentQuoteResponse:
         # TODO: this is the endpoint to have a last look at quote
         # and approve after AML check is done.

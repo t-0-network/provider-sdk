@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import functools
 import re
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, NoReturn, TypeVar
 from urllib.parse import urlsplit
 
@@ -38,8 +39,6 @@ from t0_provider_sdk.network.options import (
 from t0_provider_sdk.network.signing import SigningClient, SigningSyncClient, _shared_transport
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from connectrpc.method import MethodInfo
 
 T = TypeVar("T")
@@ -55,7 +54,7 @@ _EXECUTE_METHODS = (
 
 def new_service_client(
     private_key: str | SignFn | None,
-    client_class: type[T],
+    client_class: Callable[..., T],
     *,
     base_url: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
@@ -108,14 +107,14 @@ def new_service_client(
     unary_ms, stream_ms = _default_timeouts_ms(timeout, stream_timeout)
     transport = _transport(base_url, protocol, sync=False)
     signing_client = SigningClient(_signer(private_key, sign_fn), transport=transport)
-    client = client_class(base_url, http_client=signing_client, **_client_kwargs(wire_format, protocol))  # type: ignore[call-arg]
+    client = client_class(base_url, http_client=signing_client, **_client_kwargs(wire_format, protocol))
     _set_default_timeouts(client, unary_ms, stream_ms)
     return client
 
 
 def new_service_client_sync(
     private_key: str | SignFn | None,
-    client_class: type[T],
+    client_class: Callable[..., T],
     *,
     base_url: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
@@ -147,7 +146,7 @@ def new_service_client_sync(
     unary_ms, stream_ms = _default_timeouts_ms(timeout, stream_timeout)
     transport = _transport(base_url, protocol, sync=True)
     signing_client = SigningSyncClient(_signer(private_key, sign_fn), transport=transport)
-    client = client_class(base_url, http_client=signing_client, **_client_kwargs(wire_format, protocol))  # type: ignore[call-arg]
+    client = client_class(base_url, http_client=signing_client, **_client_kwargs(wire_format, protocol))
     _set_default_timeouts(client, unary_ms, stream_ms)
     return client
 
@@ -253,10 +252,10 @@ class _RejectBidi:
     exists, for the async client too.
     """
 
-    def intercept_bidi_stream(self, call_next: Any, request: Any, ctx: RequestContext) -> NoReturn:
+    def intercept_bidi_stream(self, call_next: Any, request: Any, ctx: RequestContext[Any, Any]) -> NoReturn:
         raise ConnectError(Code.UNIMPLEMENTED, BIDI_NOT_SUPPORTED)
 
-    def intercept_bidi_stream_sync(self, call_next: Any, request: Any, ctx: RequestContext) -> NoReturn:
+    def intercept_bidi_stream_sync(self, call_next: Any, request: Any, ctx: RequestContext[Any, Any]) -> NoReturn:
         raise ConnectError(Code.UNIMPLEMENTED, BIDI_NOT_SUPPORTED)
 
 

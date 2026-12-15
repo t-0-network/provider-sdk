@@ -22,7 +22,9 @@ class BeneficiaryServiceSyncImplementation:
 
     # TODO: Step 3B.3 See the async variant (payment_intent_beneficiary.py) for context.
     def payment_intent_update(
-        self, request: PaymentIntentUpdateRequest, ctx: RequestContext
+        self,
+        request: PaymentIntentUpdateRequest,
+        ctx: RequestContext[PaymentIntentUpdateRequest, PaymentIntentUpdateResponse],
     ) -> PaymentIntentUpdateResponse:
         if request.HasField("funds_received"):
             logger.info(

@@ -8,6 +8,8 @@ is decoded, and no handler runs, unary or streaming.
 
 from __future__ import annotations
 
+from typing import Any
+
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 from connectrpc.request import RequestContext
@@ -48,10 +50,10 @@ class SignatureErrorInterceptor:
     At the front of the interceptor list, its on_start runs before the request body is read.
     """
 
-    async def on_start(self, ctx: RequestContext) -> None:
+    async def on_start(self, ctx: RequestContext[Any, Any]) -> None:
         _raise_if_signature_error()
 
-    async def on_end(self, token: None, ctx: RequestContext, error: Exception | None, /) -> None:
+    async def on_end(self, token: None, ctx: RequestContext[Any, Any], error: Exception | None, /) -> None:
         return
 
 
@@ -62,8 +64,8 @@ class SignatureErrorInterceptorSync:
     At the front of the interceptor list, its on_start_sync runs before the request body is read.
     """
 
-    def on_start_sync(self, ctx: RequestContext) -> None:
+    def on_start_sync(self, ctx: RequestContext[Any, Any]) -> None:
         _raise_if_signature_error()
 
-    def on_end_sync(self, token: None, ctx: RequestContext, error: Exception | None, /) -> None:
+    def on_end_sync(self, token: None, ctx: RequestContext[Any, Any], error: Exception | None, /) -> None:
         return
