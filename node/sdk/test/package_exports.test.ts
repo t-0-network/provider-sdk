@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import type { DescEnum, DescMessage, DescService } from '@bufbuild/protobuf';
@@ -24,24 +25,24 @@ test('root and crypto package exports work from ESM and CommonJS builds', async 
   }
 });
 
-// src/index.ts lists the generated files by hand, so a message that moves or a new proto file is easy to miss there.
-test('every type that the exported services and messages use is exported', async () => {
-  const root: Record<string, unknown> = await import('@t-0/provider-sdk');
-  const namespaces = Object.values(root).filter((value) => (value as object | null)?.[Symbol.toStringTag as never] === 'Module');
-  const types = [root, ...(namespaces as Record<string, unknown>[])]
-    .flatMap((module) => Object.values(module) as (DescMessage | DescEnum | DescService | undefined)[])
-    .filter((value) => value?.typeName !== undefined) as (DescMessage | DescEnum | DescService)[];
-  const exported = new Set(types.map((type) => type.typeName));
-  assert.ok(namespaces.length > 0 && exported.has('tzero.v1.payment.NetworkService'));
+// The names of the services, messages and enums that a module exports.
+function protoTypes(module: object): string[] {
+  return (Object.values(module) as (DescService | DescMessage | DescEnum | undefined)[])
+    .flatMap((value) => (value?.kind === 'service' || value?.kind === 'message' || value?.kind === 'enum' ? [value.typeName] : []));
+}
 
-  for (const type of types) {
-    const used =
-      type.kind === 'message' ? type.fields.map((field) => field.message ?? field.enum)
-      : type.kind === 'service' ? type.methods.flatMap((method) => [method.input, method.output])
-      : [];
-    for (const dependency of used) {
-      if (!dependency || dependency.file.proto.package === 'google.protobuf') continue;
-      assert.ok(exported.has(dependency.typeName), `${type.typeName} uses ${dependency.typeName}, which is not exported`);
-    }
-  }
+// src/index.ts lists the generated files by hand, so a new proto file is easy to miss there. The files on disk are
+// the list to compare with. They are read from src, because lib keeps the output of protos that are gone.
+test('every generated service, message and enum is exported', async () => {
+  const gen = new URL('../src/common/gen/', import.meta.url);
+  const files = readdirSync(gen, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('_pb.ts') && !file.startsWith('buf'));
+  const generated = (await Promise.all(files.map((file) => import(new URL(file, gen).href)))).flatMap(protoTypes);
+  assert.ok(generated.includes('tzero.v1.payment.NetworkService'), 'the generated code was not found');
+
+  const root = await import('@t-0/provider-sdk');
+  const namespaces = Object.values(root).filter((value) => Object.prototype.toString.call(value) === '[object Module]');
+  const exported = new Set([root, ...namespaces].flatMap(protoTypes));
+  const missing = generated.filter((typeName) => !exported.has(typeName));
+  assert.equal(missing.length, 0, `src/index.ts does not export:\n${missing.join('\n')}`);
 });

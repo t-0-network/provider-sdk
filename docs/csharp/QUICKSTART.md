@@ -34,9 +34,7 @@ server.Services.AddSingleton(NetworkClient.Create(
     new NetworkClientOptions { BaseUrl = config.TZeroEndpoint }, signer,
     invoker => new NetworkService.NetworkServiceClient(invoker)));
 server.MapService<MyProvider.Services.PaymentHandler>();
-// Prints the listening line. QuotePublisher waits for it before its first publish.
-MyProvider.Listening.Port = config.Port;
-server.AddHostedService<MyProvider.Listening>();
+// Publishes its first quote once the server has started.
 server.AddHostedService<MyProvider.Services.QuotePublisher>();
 await server.RunAsync();
 ```

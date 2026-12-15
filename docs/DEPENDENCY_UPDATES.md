@@ -41,13 +41,13 @@ Treat a dependency as being on the signing path if any of these is true, and als
   - `@connectrpc/connect` and `@connectrpc/connect-node` are pinned to one exact version in `node/sdk/package.json`.
   - They are updated together in one pull request, because `connect-node` depends on the exact version of `connect`.
   - Besides the vector tests, run `node/sdk/test/streaming.test.ts`, `node/sdk/test/unary_wire.test.ts` and `node/sdk/test/cross_stream.test.ts`.
-  - The Go client signs the body and the first stream envelope that `connectrpc.com/connect` builds, so that module is on the signing path too. Besides the vector tests, run `go test ./network/...` and the cross tests against `go_helper`. `golang.org/x/net` is handled the same way, because an update of it also moves `golang.org/x/crypto`.
+  - The Go client signs the body and the first stream envelope that `connectrpc.com/connect` builds, so that module is on the signing path too. Besides the vector tests, run `go test ./network/...` and the cross tests against `go_helper`.
 - **It is used by `cross_test/`,** or by the vector tests listed in step 6 below.
 - **It describes itself as crypto,** hash, signature, curve, KDF, MAC or random number generation.
 
 ## Updating a signing-path dependency
 
-Audit every signing-path library an update moves, whether it arrives in the weekly batch or in a pull request of its own. Coupled pairs move together: `@noble/curves` with `@noble/hashes`, the two `@connectrpc/connect` packages, and `golang.org/x/net` with `golang.org/x/crypto`. PR #99 is the reference.
+Audit every signing-path library an update moves, whether it arrives in the weekly batch or in a pull request of its own. Coupled pairs move together: `@noble/curves` with `@noble/hashes`, and the two `@connectrpc/connect` packages. PR #99 is the reference.
 
 1. **List the call sites.** Find every function of the library that the SDK uses, as a table: function | call site | direct test? (yes / indirect only / no).
 2. **Run the tests on the current version, before updating.** Note the test count and which suites cover the library.
@@ -76,7 +76,7 @@ The build and test commands for each area are in [CONTRIBUTING.md](../CONTRIBUTI
 | Node | `node/sdk/package.json`, `node/starter/template/package.json` | `npm ls <pkg>` | `npm install <pkg>@x.y.z` |
 | Python | `python/pyproject.toml`, `python/sdk/pyproject.toml`, `python/starter/template/pyproject.toml` | `uv pip show <pkg>` or `uv tree` | edit `pyproject.toml`, then `uv sync --all-packages` |
 | Java | `java/build.gradle.kts`, `java/settings.gradle.kts`, `java/sdk/build.gradle.kts`, `java/starter/template/build.gradle.kts`, `java/gradle/wrapper/gradle-wrapper.properties`, `java/starter/template/gradle/wrapper/gradle-wrapper.properties` | `./gradlew :sdk:dependencyInsight --dependency <pkg>` | edit `build.gradle.kts`, then `./gradlew build` |
-| C# | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`, `csharp/sdk/T0.ProviderSdk.Tests/T0.ProviderSdk.Tests.csproj`, `csharp/starter/template/my-provider.csproj` | `dotnet list package` | `dotnet add package <pkg> -v x.y.z` |
+| C# | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`, `csharp/sdk/T0.ProviderSdk.Tests/T0.ProviderSdk.Tests.csproj`, `csharp/starter/template/my-provider.csproj`, `csharp/starter/template/tests/my-provider.Tests.csproj` | `dotnet list package` | `dotnet add package <pkg> -v x.y.z` |
 
 ## Never
 

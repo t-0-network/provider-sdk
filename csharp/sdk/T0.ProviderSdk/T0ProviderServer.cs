@@ -121,7 +121,31 @@ public sealed class T0ProviderServer
     /// Builds and runs the provider server. Blocks until <paramref name="cancellationToken"/>
     /// fires or the host shuts down.
     /// </summary>
-    public async Task RunAsync(CancellationToken cancellationToken = default)
+    public async Task RunAsync(CancellationToken cancellationToken = default) =>
+        await Build().RunAsync(cancellationToken);
+
+    /// <summary>
+    /// Builds and starts the provider server. Returns once it has bound its address and throws when
+    /// it cannot start, for example because the port is in use. The server then runs until the
+    /// returned host is stopped: <c>await host.WaitForShutdownAsync()</c> waits for SIGINT or SIGTERM
+    /// and drains the calls in progress.
+    /// </summary>
+    public async Task<IHost> StartAsync(CancellationToken cancellationToken = default)
+    {
+        var app = Build();
+        try
+        {
+            await app.StartAsync(cancellationToken);
+            return app;
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
+    }
+
+    private WebApplication Build()
     {
         // Health is the only service this transport mounts on its own — see
         // docs/HEALTH_SERVICE.md. It sits behind the same
@@ -146,6 +170,6 @@ public sealed class T0ProviderServer
 
         app.MapGrpcService<HealthServiceImpl>();
 
-        await app.RunAsync(cancellationToken);
+        return app;
     }
 }

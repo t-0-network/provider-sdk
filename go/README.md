@@ -113,7 +113,7 @@ Or create an HTTP server instance without starting it, for use with your own ser
 server := provider.NewServer(providerServiceHandler, provider.WithAddr(":8080"))
 ```
 
-**Server options:** `WithAddr`, `WithReadTimeout`, `WithWriteTimeout`, `WithReadHeaderTimeout`, `WithShutdownTimeout`, `WithTLSConfig`, `WithHTTP2Config`.
+**Server options:** `WithAddr`, `WithReadTimeout`, `WithWriteTimeout`, `WithReadHeaderTimeout`, `WithShutdownTimeout`, `WithTLSConfig`. For HTTP/2 settings, set the `HTTP2` field of the `*http.Server` that `NewServer` returns.
 
 **Handler options:** `WithConnectHandlerOptions`, `WithMaxBodySize` (the largest request message, default: 10 MiB; the body of a unary call, or each message of a stream).
 

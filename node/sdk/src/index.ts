@@ -20,6 +20,7 @@ export * from './common/gen/ivms101/v1/ivms/ivms101_pb.js'
 export * from './common/gen/ivms101/v1/ivms/payment_purpose_pb.js'
 export * from './common/gen/tzero/v1/payment/provider_pb.js'
 export * from './common/gen/tzero/v1/payment/network_pb.js'
+export * from './common/gen/tzero/v1/payment/quote_pb.js'
 export * as KycSharing from './kyc_sharing/index.js'
 
 export * as PaymentIntentNetwork from './common/gen/tzero/v1/payment_intent/network_pb.js'

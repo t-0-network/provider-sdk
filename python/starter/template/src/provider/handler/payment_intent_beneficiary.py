@@ -28,7 +28,9 @@ class BeneficiaryServiceImplementation:
     # with the id you stored after calling create_payment_intent and update your
     # internal state accordingly.
     async def payment_intent_update(
-        self, request: PaymentIntentUpdateRequest, ctx: RequestContext
+        self,
+        request: PaymentIntentUpdateRequest,
+        ctx: RequestContext[PaymentIntentUpdateRequest, PaymentIntentUpdateResponse],
     ) -> PaymentIntentUpdateResponse:
         if request.HasField("funds_received"):
             logger.info(

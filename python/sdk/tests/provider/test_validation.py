@@ -172,11 +172,17 @@ class _CapturingHandler(logging.Handler):
         self.records.append(record)
 
 
-class FakeMethodContext:
-    """RequestContext stub that exposes an RPC method name."""
-
-    def __init__(self, method: str) -> None:
-        self.method = method
+def request_context(method: str) -> RequestContext:
+    """The context connectrpc gives an interceptor for a call of this ProviderService method."""
+    info = MethodInfo(
+        name=method,
+        service_name="tzero.v1.payment.ProviderService",
+        input=Decimal,
+        output=Decimal,
+        idempotency_level=IdempotencyLevel.UNKNOWN,
+        stream_type=StreamType.UNARY,
+    )
+    return RequestContext(method=info, http_method="POST", request_headers=Headers())
 
 
 class TestValidationInterceptorLogger:
@@ -202,7 +208,7 @@ class TestValidationInterceptorLogger:
         async def call_next(req, ctx):
             return response
 
-        ctx = FakeMethodContext("tzero.v1.payment.ProviderService/PayOut")
+        ctx = request_context("PayOut")
         with pytest.raises(ConnectError):
             await interceptor.intercept_unary(call_next, None, ctx)
 
@@ -214,34 +220,11 @@ class TestValidationInterceptorLogger:
         assert "exponent" in record.violations.lower() or record.violations
         assert record.sdk_version == __version__
 
-    @pytest.mark.asyncio
-    async def test_rpc_method_comes_from_the_request_context(self, captured):
-        """connectrpc's RequestContext carries a MethodInfo: logged as <service>/<method>."""
-        logger, handler = captured
-        interceptor = ValidationInterceptor(logger=logger)
-        method = MethodInfo(
-            name="PayOut",
-            service_name="tzero.v1.payment.ProviderService",
-            input=Decimal,
-            output=Decimal,
-            idempotency_level=IdempotencyLevel.UNKNOWN,
-            stream_type=StreamType.UNARY,
-        )
-        ctx = RequestContext(method=method, http_method="POST", request_headers=Headers())
-
-        async def call_next(req, ctx):
-            return Decimal(exponent=100)
-
-        with pytest.raises(ConnectError):
-            await interceptor.intercept_unary(call_next, None, ctx)
-        [record] = handler.records
-        assert record.rpc_method == "tzero.v1.payment.ProviderService/PayOut"
-
     def test_sync_logs_one_error_record(self, captured):
         logger, handler = captured
         interceptor = ValidationInterceptorSync(logger=logger)
         response = Decimal(exponent=100)
-        ctx = FakeMethodContext("tzero.v1.payment.ProviderService/PayOutSync")
+        ctx = request_context("PayOutSync")
 
         with pytest.raises(ConnectError):
             interceptor.intercept_unary_sync(lambda req, ctx: response, None, ctx)

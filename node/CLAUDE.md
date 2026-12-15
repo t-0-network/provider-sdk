@@ -30,7 +30,7 @@ node/
 
 A client can import only what `sdk/src/index.ts` exports: `package.json` opens `.` and `./crypto`, not the generated files. So everything that a client passes to the SDK or gets from it is exported there, directly or in a namespace such as `KycSharing`: services, messages and enums, including the `ivms101` ones.
 
-- `sdk/src/index.ts` lists the generated files by hand. When a proto file is added, moved or deleted, also in a sync PR from the backend, update the list in the same PR. `sdk/test/package_exports.test.ts` fails when a type that the exported services and messages use is not exported.
+- `sdk/src/index.ts` lists the generated files by hand. When a proto file is added, moved or deleted, also in a sync PR from the backend, update the list in the same PR. `sdk/test/package_exports.test.ts` reads the generated files from disk and fails when one of their services, messages or enums is not exported.
 - Never write an enum value as a number, in the SDK, the starter, the tests or the docs: `NaturalPersonNameTypeCode.LEGL`, not `4`.
 - When the starter needs a type that the SDK does not export, export it from the SDK in the same PR. Do not copy the value into a local constant and do not explain the gap in a comment.
 
@@ -43,7 +43,7 @@ A client can import only what `sdk/src/index.ts` exports: `package.json` opens `
 
 ## Dependencies on the signing path
 
-`@connectrpc/connect` and `@connectrpc/connect-node` are pinned to one exact version (no `^`) and bumped together as a signing-path update ([`docs/DEPENDENCY_UPDATES.md`](../docs/DEPENDENCY_UPDATES.md)): the client signs the bytes connect-es builds, relies on connect-es's `@private` `CommonTransportOptions`, and sends through connect-node's `@private` `createNodeHttpClient`. It also replaces the server-streaming methods on the client that connect-es `createClient` returns, so that leaving a `for await` early cancels the call and reads it to its end (test "leaving a server stream early cancels the call"). connect-es before 2.3 had no `return()` on that iterable; the wrapper keeps the behavior independent of the connect-es version.
+`@connectrpc/connect` and `@connectrpc/connect-node` are pinned to one exact version (no `^`) and bumped together as a signing-path update ([`docs/DEPENDENCY_UPDATES.md`](../docs/DEPENDENCY_UPDATES.md)): the client signs the bytes connect-es builds, relies on connect-es's `@private` `CommonTransportOptions`, and sends through connect-node's `@private` `createNodeHttpClient`. It also replaces the server-streaming methods on the client that connect-es `createClient` returns, so that leaving a stream early cancels the call and reads it to its end (the "leaving a server stream" tests). connect-es's own `return()` leaves the call open when it comes before the first message is read or while one is awaited.
 
 `@noble/curves` and `@noble/hashes` compute the digest and the signature. They are pinned to one exact version too, and are bumped together.
 

@@ -32,8 +32,10 @@ func serveHelper(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The handler of the SDK's own server: h2c, so Connect and gRPC share the port.
-	srv := httptest.NewServer(provider.NewServer(handler).Handler)
+	// The SDK's own server: HTTP/2 without TLS too, so Connect and gRPC share the port.
+	srv := httptest.NewUnstartedServer(nil)
+	srv.Config = provider.NewServer(handler)
+	srv.Start()
 	t.Cleanup(srv.Close)
 	return srv.URL
 }

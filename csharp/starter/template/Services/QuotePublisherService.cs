@@ -7,7 +7,8 @@ namespace MyProvider.Services;
 /// Subclass and override <see cref="PublishQuotesAsync"/> with your publishing logic.
 /// </summary>
 /// <param name="interval">How often to publish quotes (recommended: 5 seconds).</param>
-public abstract class QuotePublisherService(TimeSpan interval) : BackgroundService
+/// <param name="lifetime">Tells when the server has started.</param>
+public abstract class QuotePublisherService(TimeSpan interval, IHostApplicationLifetime lifetime) : BackgroundService
 {
     /// <summary>How often quotes are published.</summary>
     protected TimeSpan Interval { get; } = interval;
@@ -21,7 +22,9 @@ public abstract class QuotePublisherService(TimeSpan interval) : BackgroundServi
         try
         {
             // The first publish waits for the server to bind. Then one runs on every tick.
-            await Listening.Started.WaitAsync(stoppingToken);
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var registration = lifetime.ApplicationStarted.Register(started.SetResult);
+            await started.Task.WaitAsync(stoppingToken);
             using var timer = new PeriodicTimer(Interval);
             do
             {

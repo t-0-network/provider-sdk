@@ -10,6 +10,5 @@ export interface Logger {
 
 export const defaultLogger: Logger = {
   error: (msg, fields) =>
-    // eslint-disable-next-line no-console
     console.error(JSON.stringify({ msg, ...(fields ?? {}) })),
 };

@@ -47,7 +47,7 @@ The folders of the SDK and what each holds: [`docs/csharp/ARCHITECTURE.md`, Proj
 
 ## Architecture Notes
 
-- **Two-phase server build**: `T0ProviderServer` collects service registrations, then `RunAsync()` calls `Build()` + middleware + `MapGrpcService<T>()`
+- **Two-phase server build**: `T0ProviderServer` collects service registrations, then `RunAsync()` calls `Build()` + middleware + `MapGrpcService<T>()`; `StartAsync()` returns the running host once the address is bound
 - **Raw bytes signing**: `SignatureVerificationMiddleware` reads body bytes BEFORE gRPC deserialization
 - **DelegatingHandler pattern**: `SigningDelegatingHandler` wraps HttpClient to auto-sign outgoing requests
 - **First-envelope signing**: for `application/grpc`, `application/grpc+*` and `application/connect+*` the handler signs only the first envelope as sent and pipes the rest unbuffered (`FirstFrameThenPipeContent`); a client stream goes out once its first message is written
@@ -74,7 +74,7 @@ Packages, versions and the target framework: [`sdk/T0.ProviderSdk/T0.ProviderSdk
 | `network.NewServiceClient()` | `NetworkClient.Create()` |
 | `network.SigningTransport` | `SigningDelegatingHandler` |
 | `provider.NewHttpHandler()` | `T0ProviderServer` |
-| `provider.StartServer()` | `T0ProviderServer.RunAsync()` |
+| `provider.StartServer()` | `T0ProviderServer.StartAsync()` |
 | `provider.Handler()` | `T0ProviderServer.MapService<T>()` |
 
 ## Starter Template

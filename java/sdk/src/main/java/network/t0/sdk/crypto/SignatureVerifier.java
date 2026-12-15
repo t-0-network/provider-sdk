@@ -1,7 +1,6 @@
 package network.t0.sdk.crypto;
 
-import network.t0.sdk.common.Messages;
-import network.t0.sdk.common.HexUtils;
+import network.t0.sdk.common.PublicKeys;
 import org.bouncycastle.asn1.x9.X9ECParameters;
 import org.bouncycastle.crypto.ec.CustomNamedCurves;
 import org.bouncycastle.crypto.params.ECDomainParameters;
@@ -31,7 +30,6 @@ public final class SignatureVerifier {
             CURVE_PARAMS.getH()
     );
 
-    private static final int PUBLIC_KEY_LENGTH = 65;
     private static final int DIGEST_LENGTH = 32;
     private static final int SIGNATURE_LENGTH_64 = 64;
     private static final int SIGNATURE_LENGTH_65 = 65;
@@ -67,7 +65,7 @@ public final class SignatureVerifier {
 
         try {
             // Parse public key by rule V2, as the server does
-            ECPoint pubKeyPoint = decodePublicKey(publicKey);
+            ECPoint pubKeyPoint = DOMAIN_PARAMS.getCurve().decodePoint(PublicKeys.parse(publicKey));
             ECPublicKeyParameters pubKeyParams = new ECPublicKeyParameters(pubKeyPoint, DOMAIN_PARAMS);
 
             // Extract R and S from signature (ignore V at position 64)
@@ -96,44 +94,11 @@ public final class SignatureVerifier {
      * @param hexPublicKey the public key in hex format (with or without 0x prefix)
      * @return the key's 65-byte uncompressed encoding, the same for every form of one key
      * @throws IllegalArgumentException if the hex is malformed or the bytes are not a key on the curve
-     * @deprecated Not for application use; will be removed in a future release.
+     * @deprecated Not used by the SDK; will be removed in a future release.
      */
     @Deprecated
     public static byte[] parsePublicKeyHex(String hexPublicKey) {
-        // The SDK's one public key parser, with decodePublicKey, which verify uses too.
-        // SignatureVerificationInterceptor, in another package, delegates here (Java has no
-        // internal visibility across packages), so removing this method means moving its body
-        // there and keeping decodePublicKey reachable from both.
-        byte[] publicKey;
-        try {
-            publicKey = HexUtils.hexToBytes(HexUtils.stripHexPrefix(hexPublicKey == null ? "" : hexPublicKey));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(Messages.PUBLIC_KEY_NOT_HEX);
-        }
-        if (publicKey.length == 0) {
-            throw new IllegalArgumentException(Messages.PUBLIC_KEY_NOT_HEX);
-        }
-        return decodePublicKey(publicKey).getEncoded(false);
-    }
-
-    /**
-     * Rule V2: a compressed (33 bytes, 02 or 03) or uncompressed (65 bytes, 04) point on secp256k1.
-     * decodePoint also accepts the hybrid forms (06, 07) and the point at infinity (00), so the
-     * form is checked first.
-     *
-     * @throws IllegalArgumentException with "not a point on secp256k1" for any other bytes
-     */
-    private static ECPoint decodePublicKey(byte[] publicKey) {
-        boolean compressed = publicKey.length == 33 && (publicKey[0] == 0x02 || publicKey[0] == 0x03);
-        boolean uncompressed = publicKey.length == PUBLIC_KEY_LENGTH && publicKey[0] == 0x04;
-        if (!compressed && !uncompressed) {
-            throw new IllegalArgumentException(Messages.PUBLIC_KEY_NOT_A_POINT);
-        }
-        try {
-            return DOMAIN_PARAMS.getCurve().decodePoint(publicKey);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(Messages.PUBLIC_KEY_NOT_A_POINT);
-        }
+        return PublicKeys.parseHex(hexPublicKey);
     }
 
     /**

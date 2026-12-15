@@ -29,10 +29,11 @@ my-provider/
 │   └── CreatePaymentIntent.cs             # Phase 3B: create a payment intent
 ├── Program.cs                   # Entry point
 ├── Config.cs                    # Reads the environment variables below
-├── Listening.cs                 # Prints the listening line once the server has started
-├── ConfigTests.cs               # Tests of Config.cs
-├── SubmitPaymentTests.cs        # Tests of the payment submission sample
-├── AssemblyInfo.cs              # Test settings: the tests run one at a time
+├── tests/                       # Test project
+│   ├── ConfigTests.cs           # Tests of Config.cs
+│   ├── SubmitPaymentTests.cs    # Tests of the payment submission sample
+│   ├── AssemblyInfo.cs          # Test settings: the tests run one at a time
+│   └── my-provider.Tests.csproj # Build configuration of the tests
 ├── my-provider.csproj           # Build configuration
 ├── appsettings.json             # ASP.NET Core configuration
 ├── README.md                    # This file
@@ -115,7 +116,7 @@ If you only play one role, delete the files for the other role. In `Program.cs`,
 ```bash
 dotnet run                 # Run the application
 dotnet build               # Build the project
-dotnet test                # Run tests
+dotnet test tests          # Run tests
 ```
 
 ## Deployment

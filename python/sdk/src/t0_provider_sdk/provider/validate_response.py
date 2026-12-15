@@ -33,8 +33,6 @@ def _rpc_method_from_ctx(ctx: Any) -> str:
     """The RPC method as ``<service>/<method>`` (e.g. tzero.v1.payment.ProviderService/PayOut), from
     the MethodInfo of a RequestContext."""
     method = getattr(ctx, "method", None)
-    if isinstance(method, str):
-        return method
     service_name, name = getattr(method, "service_name", ""), getattr(method, "name", "")
     return f"{service_name}/{name}" if service_name and name else ""
 
@@ -119,9 +117,9 @@ class ValidationInterceptor:
 
     async def intercept_unary(
         self,
-        call_next: Callable[[Any, RequestContext], Awaitable[Any]],
+        call_next: Callable[[Any, RequestContext[Any, Any]], Awaitable[Any]],
         request: Any,
-        ctx: RequestContext,
+        ctx: RequestContext[Any, Any],
     ) -> Any:
         response = await call_next(request, ctx)
         _check_response(self._validator, self._logger, self._version, response, ctx)
@@ -141,9 +139,9 @@ class ValidationInterceptorSync:
 
     def intercept_unary_sync(
         self,
-        call_next: Callable[[Any, RequestContext], Any],
+        call_next: Callable[[Any, RequestContext[Any, Any]], Any],
         request: Any,
-        ctx: RequestContext,
+        ctx: RequestContext[Any, Any],
     ) -> Any:
         response = call_next(request, ctx)
         _check_response(self._validator, self._logger, self._version, response, ctx)

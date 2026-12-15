@@ -36,7 +36,9 @@ class PayInProviderServiceImplementation:
     # Store (payment_intent_id, confirmation_code) so you can validate it later in
     # confirm_funds_received.
     async def get_payment_details(
-        self, request: GetPaymentDetailsRequest, ctx: RequestContext
+        self,
+        request: GetPaymentDetailsRequest,
+        ctx: RequestContext[GetPaymentDetailsRequest, GetPaymentDetailsResponse],
     ) -> GetPaymentDetailsResponse:
         logger.info(
             "GetPaymentDetails for payment intent %d, %d method(s)",

@@ -17,18 +17,13 @@ try
 
     var server = new T0ProviderServer(config, signer);
     // The handlers and hosted services below take these clients in their constructors.
-    server.Services.AddSingleton(NetworkClient.Create(
-        clientOptions, signer, invoker => new NetworkService.NetworkServiceClient(invoker)));
-    server.Services.AddSingleton(NetworkClient.Create(
-        clientOptions, signer, invoker => new PaymentIntentService.PaymentIntentServiceClient(invoker)));
+    var networkClient = NetworkClient.Create(
+        clientOptions, signer, invoker => new NetworkService.NetworkServiceClient(invoker));
+    var paymentIntentClient = NetworkClient.Create(
+        clientOptions, signer, invoker => new PaymentIntentService.PaymentIntentServiceClient(invoker));
+    server.Services.AddSingleton(networkClient).AddSingleton(paymentIntentClient);
     server.MapService<MyProvider.Services.PaymentHandler>();
-    // Prints the listening line. QuotePublisher waits for it before its first publish.
-    MyProvider.Listening.Port = config.Port;
-    server.AddHostedService<MyProvider.Listening>();
     server.AddHostedService<MyProvider.Services.QuotePublisher>();
-
-    // TODO: Step 1.4 Verify that quotes for target currency are successfully received
-    server.AddHostedService<MyProvider.Services.GetQuote>();
 
     // TODO: Step 2.2 Deploy your integration and provide t-0 team with the base URL
     // TODO: Step 2.3 Test payment submission (see Services/SubmitPayment.cs)
@@ -49,12 +44,26 @@ try
 
     // Phase 3B — Beneficiary Provider role. Comment out if you are only a pay-in provider.
     server.MapService<MyProvider.Services.PaymentIntentBeneficiaryHandler>();
-    // TODO: Step 3B.1 Check that indicative quotes are being returned
-    server.AddHostedService<MyProvider.Services.GetPaymentIntentQuote>();
     // TODO: Step 3B.2 Create a payment intent for a real end-user when they want to pay
     // (see Services/CreatePaymentIntent.cs)
 
-    await server.RunAsync();
+    using var host = await server.StartAsync();
+    Console.WriteLine($"Step 1.1: Provider server initialized on port {config.Port}");
+
+    // TODO: Step 1.4 Verify that quotes for target currency are successfully received
+    _ = MyProvider.Services.GetQuote.FetchAsync(networkClient);
+    // Phase 3B — Beneficiary Provider role. Comment out if you are only a pay-in provider.
+    // TODO: Step 3B.1 Check that indicative quotes are being returned
+    _ = MyProvider.Services.GetPaymentIntentQuote.FetchAsync(paymentIntentClient);
+
+    try
+    {
+        await host.WaitForShutdownAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Provider failed to shut down: {ex.Message}");
+    }
 }
 catch (MyProvider.ConfigException ex)
 {
@@ -64,12 +73,7 @@ catch (MyProvider.ConfigException ex)
 }
 catch (OperationCanceledException)
 {
-    // SIGINT/SIGTERM: the host already drained.
-}
-catch (Exception ex) when (MyProvider.Listening.Started.IsCompleted)
-{
-    // The server ran, so this failure came while it stopped.
-    Console.Error.WriteLine($"Provider failed to shut down: {ex.Message}");
+    // SIGINT/SIGTERM while the server was starting.
 }
 catch (Exception ex)
 {

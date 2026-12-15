@@ -7,6 +7,7 @@ import io.grpc.ServerCallHandler;
 import io.grpc.Status;
 import network.t0.sdk.common.Headers;
 import network.t0.sdk.common.HexUtils;
+import network.t0.sdk.common.PublicKeys;
 import network.t0.sdk.crypto.Keccak256;
 import network.t0.sdk.crypto.SignResult;
 import network.t0.sdk.crypto.SignatureVerifier;
@@ -59,7 +60,7 @@ class SignatureVerificationInterceptorTest {
     void setUp() {
         signer = Signer.fromHex(PRIVATE_KEY_HEX);
         otherSigner = Signer.fromHex(OTHER_PRIVATE_KEY_HEX);
-        expectedPublicKey = SignatureVerificationInterceptor.parsePublicKey(PUBLIC_KEY_HEX);
+        expectedPublicKey = PublicKeys.parseHex(PUBLIC_KEY_HEX);
     }
 
     // ==================== Valid Signature Tests ====================
@@ -432,8 +433,8 @@ class SignatureVerificationInterceptorTest {
     @Test
     @DisplayName("Should match public keys correctly")
     void shouldMatchPublicKeys() {
-        byte[] pk1 = SignatureVerificationInterceptor.parsePublicKey(PUBLIC_KEY_HEX);
-        byte[] pk2 = SignatureVerificationInterceptor.parsePublicKey("0x" + PUBLIC_KEY_HEX);
+        byte[] pk1 = PublicKeys.parseHex(PUBLIC_KEY_HEX);
+        byte[] pk2 = PublicKeys.parseHex("0x" + PUBLIC_KEY_HEX);
 
         assertThat(SignatureVerifier.publicKeysEqual(pk1, pk2)).isTrue();
     }
@@ -450,8 +451,8 @@ class SignatureVerificationInterceptorTest {
     @Test
     @DisplayName("Should handle 0x prefix in public key hex")
     void shouldHandle0xPrefixInPublicKey() {
-        byte[] withoutPrefix = SignatureVerificationInterceptor.parsePublicKey(PUBLIC_KEY_HEX);
-        byte[] withPrefix = SignatureVerificationInterceptor.parsePublicKey("0x" + PUBLIC_KEY_HEX);
+        byte[] withoutPrefix = PublicKeys.parseHex(PUBLIC_KEY_HEX);
+        byte[] withPrefix = PublicKeys.parseHex("0x" + PUBLIC_KEY_HEX);
 
         assertThat(withoutPrefix).isEqualTo(withPrefix);
     }

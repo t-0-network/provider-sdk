@@ -45,6 +45,25 @@ public class T0ProviderServerAddressTests
         });
     }
 
+    [Fact]
+    public async Task StartAsync_ReturnsOnceTheServerAnswers()
+    {
+        var port = TestPorts.FindFreePort();
+        using var host = await NewServer(port).StartAsync();
+        await AssertServingAsync($"http://127.0.0.1:{port}");
+        await host.StopAsync();
+        Assert.False(await AcceptsAsync(IPAddress.Loopback, port), "the stopped server still accepts connections");
+    }
+
+    [Fact]
+    public async Task StartAsync_PortInUse_Throws()
+    {
+        var port = TestPorts.FindFreePort();
+        using var first = await NewServer(port).StartAsync();
+        await Assert.ThrowsAsync<IOException>(() => NewServer(port).StartAsync());
+        await first.StopAsync();
+    }
+
     private static async Task AnswersWithoutConfiguration(string host)
     {
         var port = TestPorts.FindFreePort();

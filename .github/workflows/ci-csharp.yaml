@@ -60,4 +60,4 @@ jobs:
           dotnet nuget add source "${RUNNER_TEMP}/nupkg" --name tree-sdk --configfile nuget.config > /dev/null
           dotnet add package T0.ProviderSdk --version 0.0.0-local > /dev/null
           grep 'Version="0.0.0-local"' my-provider.csproj
-          dotnet test --nologo
+          dotnet test tests --nologo

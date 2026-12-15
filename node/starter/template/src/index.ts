@@ -1,14 +1,12 @@
 import {
   createClient,
-  createService,
+  createHandler,
   NetworkService,
-  nodeAdapter,
   PaymentIntentBeneficiary,
   PaymentIntentNetwork,
   PaymentIntentPayInProvider,
   ProviderService,
   publicKeyFromPrivateKey,
-  signatureValidation,
 } from "@t-0/provider-sdk";
 import { once } from "node:events";
 import http from "node:http";
@@ -16,16 +14,13 @@ import { ConfigurationError, loadConfig } from "./config.js";
 import publishQuotes from "./publish_quotes.js";
 import CreateProviderService from "./service.js";
 import getQuote from "./get_quote.js";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import submitPayment from "./submit_payment.js";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import completeManualAmlCheck from "./complete_manual_aml_check.js";
 import CreatePayInProviderService from "./payment_intent_pay_in_service.js";
 import CreateBeneficiaryService from "./payment_intent_beneficiary_service.js";
 import publishPaymentIntentQuotes from "./publish_payment_intent_quotes.js";
 import { quotePublishingInterval as parseQuotePublishingInterval, type Publishing } from "./lib.js";
 import getPaymentIntentQuote from "./get_payment_intent_quote.js";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import createPaymentIntent from "./create_payment_intent.js";
 
 function installShutdown(server: http.Server, publishing: Publishing): void {
@@ -79,22 +74,20 @@ async function main(): Promise<void> {
   const paymentIntentClient = createClient(config.privateKey, config.endpoint, PaymentIntentNetwork.PaymentIntentService);
 
   const server = http.createServer(
-    signatureValidation(
-      nodeAdapter(
-        createService(config.networkPublicKey, (r) => {
-          r.service(ProviderService, CreateProviderService(networkClient));
-          // Phase 3A — Pay-In Provider role. Remove if you are only a beneficiary.
-          r.service(PaymentIntentPayInProvider.PayInProviderService, CreatePayInProviderService(paymentIntentClient));
-          // Phase 3B — Beneficiary Provider role. Remove if you are only a pay-in provider.
-          r.service(PaymentIntentBeneficiary.BeneficiaryService, CreateBeneficiaryService());
-        }, {
-          // SDK-wide logger. Used for response-validation failures (safety net).
-          // Swap `console` for pino / winston
-          // by adapting: { error: (msg, fields) => pino.error(fields, msg) }
-          logger: {
-            error: (msg, fields) => console.error(JSON.stringify({ msg, ...fields })),
-          },
-        })))
+    createHandler(config.networkPublicKey, (r) => {
+      r.service(ProviderService, CreateProviderService(networkClient));
+      // Phase 3A — Pay-In Provider role. Remove if you are only a beneficiary.
+      r.service(PaymentIntentPayInProvider.PayInProviderService, CreatePayInProviderService(paymentIntentClient));
+      // Phase 3B — Beneficiary Provider role. Remove if you are only a pay-in provider.
+      r.service(PaymentIntentBeneficiary.BeneficiaryService, CreateBeneficiaryService());
+    }, {
+      // SDK-wide logger. Used for response-validation failures (safety net).
+      // Swap `console` for pino / winston
+      // by adapting: { error: (msg, fields) => pino.error(fields, msg) }
+      logger: {
+        error: (msg, fields) => console.error(JSON.stringify({ msg, ...fields })),
+      },
+    })
   );
 
   server.listen(config.port);

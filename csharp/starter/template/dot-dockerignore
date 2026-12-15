@@ -7,4 +7,5 @@
 .vscode/
 bin/
 obj/
+tests/
 *.md

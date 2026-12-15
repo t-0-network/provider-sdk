@@ -33,9 +33,6 @@ dependencies {
     // Logging
     implementation("org.slf4j:slf4j-api:2.0.20")
 
-    // javax.annotation for generated code
-    compileOnly("javax.annotation:javax.annotation-api:1.3.2")
-
     // Testing
     testImplementation("com.google.code.gson:gson:2.15.0")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")

@@ -65,7 +65,7 @@ The SDK module requires a separate tag for releases:
 
 ## Architecture Notes
 
-- HTTP/2 cleartext (h2c) enabled automatically via `h2c.NewHandler()`, with prior knowledge only: `withoutH2CUpgrade` serves an `Upgrade: h2c` request as HTTP/1.1, because x/net's h2c reads an upgrade request's whole body before any handler. An h2c connection gets the HTTP/1.1 idle timeout (`IdleTimeout`, else `ReadTimeout`)
+- HTTP/2 cleartext (h2c) is on through `http.Server.Protocols`, with prior knowledge only: `net/http` serves an `Upgrade: h2c` request as HTTP/1.1. Every connection gets the same idle timeout (`IdleTimeout`, else `ReadTimeout`). HTTP/2 settings: the `HTTP2` field of the server that `NewServer` returns
 - Server uses functional options pattern for configuration
 - `StartServer()` is async — returns once the address is bound (the bind error is `net.Listen`'s); an error that ends serving later is returned by the shutdown function
 - Shutdown function is idempotent and safe for concurrent calls

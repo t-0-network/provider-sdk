@@ -600,6 +600,29 @@ describe('createClient routes unary and streaming calls to their own transport',
     });
   });
 
+  // connect-es's own return() leaves the call open in these two cases.
+  it('leaving a server stream before its first message is read cancels the call', async () => {
+    await withNeverEndingServer(async (url, server) => {
+      const client = createClient(newKeypair().privateKeyHex, url, StreamTest);
+      const it = client.serverStream({ value: 's' })[Symbol.asyncIterator]();
+      await Promise.race([server.requestArrived, giveUp('the request did not arrive')]);
+      await it.return?.();
+      await Promise.race([server.closed, giveUp('the call stayed open after return()')]);
+    });
+  });
+
+  it('leaving a server stream while a message is awaited cancels the call', async () => {
+    await withNeverEndingServer(async (url, server) => {
+      const client = createClient(newKeypair().privateKeyHex, url, StreamTest);
+      const it = client.serverStream({ value: 's' })[Symbol.asyncIterator]();
+      assert.equal((await it.next()).value?.value, 'ok');
+      const waiting = assert.rejects(it.next(), isCode(Code.Canceled));
+      await Promise.race([it.return?.(), giveUp('return() did not end')]);
+      await Promise.race([server.closed, giveUp('the call stayed open after return()')]);
+      await waiting;
+    });
+  });
+
   it('a bidirectional stream fails with unimplemented and sends nothing', async () => {
     await withServer(async (srv, key) => {
       const client = createClient(key.privateKeyHex, srv.url, StreamTest);

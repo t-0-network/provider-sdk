@@ -70,7 +70,7 @@ class _Health:
     def _check(
         self,
         request: health_pb2.HealthCheckRequest,
-        ctx: RequestContext,
+        ctx: RequestContext[health_pb2.HealthCheckRequest, health_pb2.HealthCheckResponse],
     ) -> health_pb2.HealthCheckResponse:
         ctx.response_headers[SDK_ECOSYSTEM_HEADER] = _SDK_ECOSYSTEM
         ctx.response_headers[SDK_VERSION_HEADER] = self._version
@@ -88,7 +88,7 @@ class HealthImpl(_Health):
     async def check(
         self,
         request: health_pb2.HealthCheckRequest,
-        ctx: RequestContext,
+        ctx: RequestContext[health_pb2.HealthCheckRequest, health_pb2.HealthCheckResponse],
     ) -> health_pb2.HealthCheckResponse:
         return self._check(request, ctx)
 
@@ -99,7 +99,7 @@ class HealthImplSync(_Health):
     def check(
         self,
         request: health_pb2.HealthCheckRequest,
-        ctx: RequestContext,
+        ctx: RequestContext[health_pb2.HealthCheckRequest, health_pb2.HealthCheckResponse],
     ) -> health_pb2.HealthCheckResponse:
         return self._check(request, ctx)
 
@@ -127,7 +127,7 @@ class HealthASGIApplication(ConnectASGIApplication[HealthImpl]):
         return f"/{HEALTH_SERVICE_FQN}"
 
 
-class HealthWSGIApplication(ConnectWSGIApplication):
+class HealthWSGIApplication(ConnectWSGIApplication[HealthImplSync]):
     def __init__(
         self,
         service: HealthImplSync,
