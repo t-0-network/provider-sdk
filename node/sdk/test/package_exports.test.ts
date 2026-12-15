@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import type { DescMessage } from '@bufbuild/protobuf';
 
 const privateKey = '0000000000000000000000000000000000000000000000000000000000000001';
 const publicKey = '0x0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8';
@@ -20,5 +21,18 @@ test('root and crypto package exports work from ESM and CommonJS builds', async 
     // The server's own key and timestamp parsers are not public API.
     assert.equal(entrypoint.parsePublicKeyPoint, undefined);
     assert.equal(entrypoint.parseTimestamp, undefined);
+  }
+});
+
+// A proto message that moves to another package keeps its short name, so a stale root export still compiles here.
+test('a message exported from the root is the type that the exported messages use', async () => {
+  const root: Record<string, unknown> = await import('@t-0/provider-sdk');
+  const isMessage = (value: unknown): value is DescMessage => (value as DescMessage | null)?.kind === 'message';
+  for (const schema of Object.values(root).filter(isMessage)) {
+    for (const { name, message } of schema.fields) {
+      if (!message) continue;
+      const exported = root[`${message.typeName.slice(message.file.proto.package.length + 1).replaceAll('.', '_')}Schema`];
+      if (isMessage(exported)) assert.equal(exported.typeName, message.typeName, `${schema.typeName}.${name}`);
+    }
   }
 });
