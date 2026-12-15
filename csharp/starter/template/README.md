@@ -91,6 +91,8 @@ ASP.NET Core also reads configuration from the environment. `Kestrel__Endpoints_
 5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
 6. **Step 2.6** Optional: if your `PayOut` handler responds with a manual AML check, report the outcome using the included `CompleteManualAmlCheck` utility.
 
+The SDK validates each request against the rules in the protos before it calls your handler. A request that breaks a rule is refused with `InvalidArgument` and is not logged.
+
 ### Phase 3: Payment Intent Flow
 
 The payment intent flow is independent of Phase 2. It is an asynchronous pay-in flow where an end-user pays a pay-in provider in fiat (bank transfer, mobile money, etc.) and a beneficiary provider receives settlement on the crypto side. Quotes are indicative until funds are received, settlement happens periodically, and a confirmation code links the end-user's payment back to a specific payment intent.

@@ -26,7 +26,7 @@ T = TypeVar("T", bound=Message)
 _RULE_ERRORS: tuple[type[Exception], ...] = (protovalidate.CompilationError, protovalidate.EvaluationError)
 
 # Module-level validator instance, reused by both the helper and the
-# response-validation interceptor. ``protovalidate.Validator`` is safe to
+# validation interceptors. ``protovalidate.Validator`` is safe to
 # share across threads/tasks.
 _validator: protovalidate.Validator | None = None
 
@@ -41,13 +41,13 @@ def _get_validator() -> protovalidate.Validator:
 
 def _violations(error: protovalidate.ValidationError) -> str:
     """Each violation as ``<field path>: <message>``, joined by ``; `` (the {violations} of
-    RESPONSE_INVALID)."""
+    REQUEST_INVALID and RESPONSE_INVALID)."""
     return "; ".join(f"{_field_path(v.proto.field)}: {v.proto.message}" for v in error.violations)
 
 
 def _cause(error: Exception) -> str:
     """The message of an error in _RULE_ERRORS, with no type name in front (the {cause} of
-    RESPONSE_VALIDATION_ERROR)."""
+    REQUEST_VALIDATION_ERROR and RESPONSE_VALIDATION_ERROR)."""
     return str(error)
 
 

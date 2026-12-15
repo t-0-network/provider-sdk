@@ -184,7 +184,8 @@ func runProbe(w io.Writer, v *vectors, baseURL, sdk string, protocols []string) 
 	return failures
 }
 
-// The requests of the `call` cases: valid, so a server that validates requests reaches its handler.
+// The requests of the `call` cases: valid, so the server passes them to its handler, except
+// payOutInvalidRequest, which it must refuse.
 var (
 	approvePaymentQuotesRequest = &payment.ApprovePaymentQuoteRequest{
 		PaymentId:        1,
@@ -194,7 +195,13 @@ var (
 		SettlementAmount: &common.Decimal{Unscaled: 1},
 		PayOutFix:        &common.Decimal{},
 	}
-	payOutRequest = &payment.PayoutRequest{
+	payOutRequest = newPayOutRequest(person())
+	// Neither field of the beneficiary's required oneof is set.
+	payOutInvalidRequest = newPayOutRequest(&ivms.Person{})
+)
+
+func newPayOutRequest(beneficiary *ivms.Person) *payment.PayoutRequest {
+	return &payment.PayoutRequest{
 		PaymentId:       1,
 		Currency:        "EUR",
 		ClientQuoteId:   "q",
@@ -203,10 +210,10 @@ var (
 		PayoutRate:      &payment.PayoutRate{Rate: &common.Decimal{Unscaled: 1}, Fix: &common.Decimal{}},
 		TravelRuleData: &payment.PayoutRequest_TravelRuleData{
 			Originator:  []*ivms.Person{person()},
-			Beneficiary: []*ivms.Person{person()},
+			Beneficiary: []*ivms.Person{beneficiary},
 		},
 	}
-)
+}
 
 func person() *ivms.Person {
 	return &ivms.Person{Person: &ivms.Person_NaturalPerson{NaturalPerson: &ivms.NaturalPerson{
@@ -279,6 +286,11 @@ func runCase(v *vectors, baseURL, protocol string, c serverCase) (outcome, error
 		body, path = callRequest(protocol, approvePaymentQuotesRequest), approvePaymentQuotesPath
 	case "pay_out":
 		body, path = callRequest(protocol, payOutRequest), payOutPath
+	case "pay_out_invalid":
+		body, path = callRequest(protocol, payOutInvalidRequest), payOutPath
+	case "":
+	default:
+		return outcome{}, fmt.Errorf("unknown call %q", c.Call)
 	}
 	if c.Service != "" {
 		body = frame(protocol, append([]byte{0x0a, byte(len(c.Service))}, c.Service...)) // HealthCheckRequest.service

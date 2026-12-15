@@ -52,6 +52,8 @@ Follow these steps in order to complete your integration:
 5. **Step 2.5** Ask T-0 team to submit a test payment
 6. **Step 2.6** *(optional)* If your `payOut` responds with `manual_aml_check`, report the outcome via `internal/CompleteManualAmlCheck.java`
 
+The SDK validates each request against the rules in the protos before it calls your handler. A request that breaks a rule is refused with `INVALID_ARGUMENT` and is not logged.
+
 ### Step 3: Payment Intent Flow
 
 The payment intent flow is independent of Step 2. It is an asynchronous pay-in flow where an end-user pays a pay-in provider in fiat (bank transfer, mobile money, etc.) and a beneficiary provider receives settlement on the crypto side. Quotes are indicative until funds are received, settlement happens periodically, and a confirmation code links the end-user's payment back to a specific payment intent.

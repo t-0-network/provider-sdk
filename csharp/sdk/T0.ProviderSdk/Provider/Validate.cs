@@ -37,8 +37,8 @@ public static class Validate
     public static T Check<T>(T message) where T : IMessage
     {
         // A null response is passed on unchanged, as the interceptor does.
-        if (message is IMessage response && ValidationUtils.ValidateResponse(response) is { } failure)
-            throw failure.ToRpcException();
+        if (message is IMessage response && ValidationUtils.Validate(response) is { } failure)
+            throw failure.ToResponseException();
         return message;
     }
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { toJsonString, toBinary, create } from '@bufbuild/protobuf';
+import { createValidator } from '@bufbuild/protovalidate';
 import {
   computeDigest,
   rejectRequest,
@@ -20,6 +21,7 @@ import {
 } from '../src/common/gen/tzero/v1/common/common_pb.js';
 import { networkRegistry } from '../src/service/validate_response.js';
 import { SDK_VERSION } from '../src/version.js';
+import { unevaluableRuleSchema } from './unevaluable_rule.js';
 
 function newKeypair() {
   const priv = Uint8Array.from(randomBytes(32));
@@ -428,6 +430,26 @@ describe('createRequestDecoder (generic)', () => {
     assert.equal(calls.length, 0, 'logger not called on request validation failure');
   });
 
+  it('a rule that cannot be evaluated is refused as the server refuses it, and not logged', () => {
+    const { priv, publicKeyHex } = newKeypair();
+    const { logger, calls } = spyLogger();
+    const decode = createGenericDecoder({ networkPublicKey: publicKeyHex, logger });
+    const schema = unevaluableRuleSchema();
+    const cause = createValidator().validate(schema, create(schema)).error!.message;
+    const body = toBinary(schema, create(schema));
+
+    const result = decode(schema, { body, headers: { ...sign(body, priv), 'content-type': 'application/proto' } });
+
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.equal(result.error.status, 400);
+    assert.deepEqual(JSON.parse(result.error.body as string), {
+      code: 'invalid_argument',
+      message: `request validation error: ${cause}`,
+    });
+    assert.equal(calls.length, 0);
+  });
+
   it('request-validation violations include ruleId', () => {
     const { priv, publicKeyHex } = newKeypair();
     const decode = createGenericDecoder({
@@ -446,6 +468,8 @@ describe('createRequestDecoder (generic)', () => {
     if (result.ok) return;
     const parsed = JSON.parse(result.error.body as string);
     assert.ok(parsed.violations[0].ruleId !== undefined, 'ruleId present on request violations');
+    assert.equal(parsed.code, 'invalid_argument');
+    assert.equal(parsed.message, `request validation failed: exponent: ${parsed.violations[0].message}`);
   });
 
   it('logs SDK_VERSION as sdk_version when version is undefined or blank', () => {

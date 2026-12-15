@@ -3,6 +3,7 @@ using Grpc.Core.Interceptors;
 using ProtoValidate;
 using T0.ProviderSdk.Api.Tzero.V1.Payment;
 using T0.ProviderSdk.Provider;
+using T0.ProviderSdk.Tests.Provider;
 using ProtoDecimal = T0.ProviderSdk.Api.Tzero.V1.Common.Decimal;
 
 namespace T0.ProviderSdk.Tests.Validation;
@@ -180,6 +181,43 @@ public class ValidationTests
             Continuation);
 
         Assert.Equal(2, result.Exponent);
+    }
+
+    [Fact]
+    public async Task ServerInterceptor_InvalidRequest_ThrowsInvalidArgument_AndTheHandlerDoesNotRun()
+    {
+        var request = new ProtoDecimal { Exponent = 100 };
+        var violation = Assert.Single(_validator.Validate(request, failFast: false).Violations);
+
+        var ex = await RefusedRequest(request);
+
+        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
+        Assert.Equal($"request validation failed: exponent: {violation.Message}", ex.Status.Detail);
+    }
+
+    [Fact]
+    public async Task ServerInterceptor_UnevaluableRequestRule_ThrowsInvalidArgument_AndTheHandlerDoesNotRun()
+    {
+        var ex = await RefusedRequest(new UnevaluableRule());
+
+        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
+        Assert.Equal($"request validation error: {UnevaluableRule.Cause()}", ex.Status.Detail);
+    }
+
+    // The error the interceptor answers request with, once it is checked that the handler did not run.
+    private static async Task<RpcException> RefusedRequest<TRequest>(TRequest request) where TRequest : class
+    {
+        var served = false;
+        var ex = await Assert.ThrowsAsync<RpcException>(() => new ValidationInterceptor().UnaryServerHandler(
+            request,
+            TestServerCallContext.Create(),
+            (TRequest _, ServerCallContext _) =>
+            {
+                served = true;
+                return Task.FromResult(new ProtoDecimal());
+            }));
+        Assert.False(served);
+        return ex;
     }
 
     // ==================== Test Helpers ====================

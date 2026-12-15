@@ -90,6 +90,8 @@ python-dotenv reads `PYTHON_DOTENV_DISABLED`. Set it to `1`, `true`, `t`, `yes`,
 5. **Step 2.5** Coordinate with the T-0 team to test end-to-end payment flows.
 6. **Step 2.6** *(Optional)* If your `pay_out` handler responds with `manual_aml_check`, report the outcome of your AML check via `complete_manual_aml_check` (see `src/provider/complete_manual_aml_check.py`).
 
+The SDK validates each request against the rules in the protos before it calls your handler. A request that breaks a rule is refused with `Code.INVALID_ARGUMENT` and is not logged.
+
 Wrap responses with `validate()` (see "Returning a validated response" below) so protovalidate failures surface in your own code.
 
 ### Phase 3: Payment Intent Flow

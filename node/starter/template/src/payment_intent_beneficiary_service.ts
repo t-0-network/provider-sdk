@@ -31,8 +31,6 @@ const CreateBeneficiaryService = () => {
                     )
                     break;
                 }
-                default:
-                    console.log(`Payment intent ${req.paymentIntentId}: unknown update variant`)
             }
             return create(PaymentIntentBeneficiary.PaymentIntentUpdateResponseSchema)
         },

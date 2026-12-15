@@ -45,7 +45,7 @@ public class ValidationLogTests
                 invoker => new ProviderService.ProviderServiceClient(invoker));
 
             // TestPaymentHandler answers with an empty PayoutResponse, whose result oneof is required.
-            var ex = await Assert.ThrowsAsync<RpcException>(() => client.PayOutAsync(new PayoutRequest()).ResponseAsync);
+            var ex = await Assert.ThrowsAsync<RpcException>(() => client.PayOutAsync(ValidRequests.PayOut()).ResponseAsync);
             Assert.Equal(StatusCode.Internal, ex.StatusCode);
 
             var entry = Assert.Single(logs.Entries, e => e.Category == typeof(ValidationInterceptor).FullName);
@@ -77,7 +77,7 @@ public class ValidationLogTests
         var cause = UnevaluableRule.Cause();
 
         var ex = await Assert.ThrowsAsync<RpcException>(() => interceptor.UnaryServerHandler(
-            new PayoutRequest(),
+            ValidRequests.PayOut(),
             new CallContext("/tzero.v1.payment.ProviderService/PayOut"),
             (PayoutRequest _, ServerCallContext _) => Task.FromResult(new UnevaluableRule())));
 

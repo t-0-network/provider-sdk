@@ -105,6 +105,8 @@ func TestContract_Messages(t *testing.T) {
 		"no_first_message":              contract.NoFirstMessage,
 		"truncated_first_message":       contract.TruncatedFirstMessage,
 		"unknown_service":               contract.UnknownService,
+		"request_invalid":               contract.RequestInvalid,
+		"request_validation_error":      contract.RequestValidationError,
 		"response_invalid":              contract.ResponseInvalid,
 		"response_validation_error":     contract.ResponseValidationError,
 		"request_body_read_failed":      contract.RequestBodyReadFailed,

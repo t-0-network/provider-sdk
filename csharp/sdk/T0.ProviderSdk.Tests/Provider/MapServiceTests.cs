@@ -41,11 +41,11 @@ public class MapServiceTests
             var options = new NetworkClientOptions { BaseUrl = $"http://127.0.0.1:{port}" };
 
             var payIn = NetworkClient.Create(options, signer, invoker => new PayInProviderService.PayInProviderServiceClient(invoker));
-            var details = await payIn.GetPaymentDetailsAsync(new GetPaymentDetailsRequest { PaymentIntentId = 7 });
+            var details = await payIn.GetPaymentDetailsAsync(ValidRequests.GetPaymentDetails());
             Assert.Equal(GetPaymentDetailsResponse.ResultOneofCase.Details, details.ResultCase);
 
             var beneficiary = NetworkClient.Create(options, signer, invoker => new BeneficiaryService.BeneficiaryServiceClient(invoker));
-            Assert.NotNull(await beneficiary.PaymentIntentUpdateAsync(new PaymentIntentUpdateRequest { PaymentIntentId = 7 }));
+            Assert.NotNull(await beneficiary.PaymentIntentUpdateAsync(ValidRequests.PaymentIntentUpdate()));
 
             var health = NetworkClient.Create(options, signer, invoker => new Health.HealthClient(invoker));
             foreach (var service in new[] { PayInProviderService.Descriptor.FullName, BeneficiaryService.Descriptor.FullName })

@@ -8,15 +8,20 @@ using T0.ProviderSdk.Common;
 namespace T0.ProviderSdk.Provider;
 
 /// <summary>
-/// gRPC server interceptor that validates outgoing responses
+/// gRPC server interceptor that validates incoming requests and outgoing responses
 /// against buf.validate proto annotations.
+///
+/// An invalid request is refused with StatusCode.InvalidArgument ("request validation failed:
+/// &lt;field path&gt;: &lt;message&gt;") before the handler runs. So is a request with a rule
+/// ProtoValidate cannot compile or evaluate ("request validation error: &lt;cause&gt;"). Neither is
+/// logged.
 ///
 /// Invalid responses are rejected with StatusCode.Internal (provider implementation bug). So is a
 /// response with a rule ProtoValidate cannot compile or evaluate ("response validation error:
-/// &lt;cause&gt;"). On a <see cref="T0ProviderServer"/>, each one is also logged as a single error line
+/// &lt;cause&gt;"). On a <see cref="T0ProviderServer"/>, each of these is also logged as a single error line
 /// with rpc_method, response_type, violations (or error) and sdk_version.
 ///
-/// <see cref="Validate.Check"/> runs the same validation inside a handler, with the same error.
+/// <see cref="Validate.Check"/> runs the response validation inside a handler, with the same error.
 /// </summary>
 public sealed class ValidationInterceptor : Interceptor
 {
@@ -41,10 +46,13 @@ public sealed class ValidationInterceptor : Interceptor
         ServerCallContext context,
         UnaryServerMethod<TRequest, TResponse> continuation)
     {
+        if (request is IMessage requestMessage && ValidationUtils.Validate(requestMessage) is { } refusal)
+            throw refusal.ToRequestException();
+
         var response = await continuation(request, context);
 
         if (response is IMessage responseMessage
-            && ValidationUtils.ValidateResponse(responseMessage) is { } failure)
+            && ValidationUtils.Validate(responseMessage) is { } failure)
         {
             if (failure.Unevaluable)
                 _logger.LogError(
@@ -54,7 +62,7 @@ public sealed class ValidationInterceptor : Interceptor
                 _logger.LogError(
                     "response validation failed rpc_method={rpc_method} response_type={response_type} violations={violations} sdk_version={sdk_version}",
                     context.Method.TrimStart('/'), responseMessage.Descriptor.FullName, failure.Detail, _sdkVersion);
-            throw failure.ToRpcException();
+            throw failure.ToResponseException();
         }
 
         return response;

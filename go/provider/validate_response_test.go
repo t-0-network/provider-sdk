@@ -108,7 +108,58 @@ func TestValidationInterceptor(t *testing.T) {
 		_, err := client.CallUnary(context.Background(), connect.NewRequest(&common.Decimal{Exponent: 100})) // invalid request
 		require.Error(t, err)
 		require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+		require.Equal(t, invalidDecimalRequestMessage, connectMessage(t, err))
+		requireInvalidDecimalDetail(t, err)
 		require.False(t, called, "handler should not be called for invalid request")
+	})
+
+	t.Run("rejects an invalid stream request with CodeInvalidArgument", func(t *testing.T) {
+		procedure := "/test.v1.TestService/SumDecimals"
+		var received []int32
+		handler := connect.NewClientStreamHandler(
+			procedure,
+			func(_ context.Context, stream *connect.ClientStream[common.Decimal]) (*connect.Response[common.Decimal], error) {
+				for stream.Receive() {
+					received = append(received, stream.Msg().GetExponent())
+				}
+				if err := stream.Err(); err != nil {
+					return nil, err
+				}
+				return connect.NewResponse(&common.Decimal{Exponent: 2}), nil
+			},
+			connect.WithInterceptors(newValidationInterceptor(nil, sdkversion.Version)),
+		)
+		mux := http.NewServeMux()
+		mux.Handle(procedure, handler)
+		srv := httptest.NewServer(mux)
+		defer srv.Close()
+
+		client := connect.NewClient[common.Decimal, common.Decimal](srv.Client(), srv.URL+procedure)
+		stream := client.CallClientStream(context.Background())
+		require.NoError(t, stream.Send(&common.Decimal{Exponent: 2}))
+		require.NoError(t, stream.Send(&common.Decimal{Exponent: 100})) // invalid
+		_, err := stream.CloseAndReceive()
+		require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+		require.Equal(t, invalidDecimalRequestMessage, connectMessage(t, err))
+		requireInvalidDecimalDetail(t, err)
+		require.Equal(t, []int32{2}, received, "the handler gets only the valid message")
+	})
+
+	t.Run("rejects a request with a rule that cannot be evaluated with CodeInvalidArgument", func(t *testing.T) {
+		msg := unevaluableRule(t)
+		cause := protovalidate.Validate(msg)
+		require.Error(t, cause)
+
+		called := false
+		next := func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+			called = true
+			return connect.NewResponse(&common.Decimal{}), nil
+		}
+		request := connect.NewRequest(msg)
+		_, err := newValidationInterceptor(nil, sdkversion.Version).WrapUnary(next)(context.Background(), request)
+		require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+		require.Equal(t, "request validation error: "+cause.Error(), connectMessage(t, err))
+		require.False(t, called, "handler should not be called")
 	})
 
 	t.Run("custom logger receives one structured error line on response-validation failure", func(t *testing.T) {
@@ -391,6 +442,9 @@ const invalidExponentMessage = "must be greater than or equal to -8 and less tha
 
 // The message of the error for common.Decimal{Exponent: 100}, in every SDK's format.
 const invalidDecimalMessage = "response validation failed: exponent: " + invalidExponentMessage
+
+// The message of the error for a request common.Decimal{Exponent: 100}, in every SDK's format.
+const invalidDecimalRequestMessage = "request validation failed: exponent: " + invalidExponentMessage
 
 // connectMessage is the message of a connect error, without the "<code>: " that Error() adds.
 func connectMessage(t *testing.T, err error) string {

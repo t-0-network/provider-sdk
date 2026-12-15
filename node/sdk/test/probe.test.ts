@@ -108,9 +108,10 @@ const notForDecoder: Record<string, string> = {
   'order-method-before-headers': 'the application chooses the HTTP methods it serves; the helpers get only the headers and the body',
 };
 
-// The server cases that createRequestVerifier does not run: those, and one more.
+// The server cases that createRequestVerifier does not run: those, and the ones about a message.
 const notForVerifier: Record<string, string> = {
   ...notForDecoder,
+  'request-invalid': 'the verifier does not decode the request; the decoder validates it',
   'response-invalid': 'the verifier does not see the response; encodeResponse validates it',
   'response-invalid-nested-field': 'the verifier does not see the response; encodeResponse validates it',
 };

@@ -98,7 +98,7 @@ public class ValidateTests
                 invoker => new ProviderService.ProviderServiceClient(invoker));
 
             // PayOut catches the failure and answers with it.
-            var caught = await client.PayOutAsync(new PayoutRequest());
+            var caught = await client.PayOutAsync(ValidRequests.PayOut());
             Assert.Equal(PayoutResponse.ResultOneofCase.Failed, caught.ResultCase);
             Assert.Equal(expected, caught.Failed.Details);
 
@@ -106,7 +106,7 @@ public class ValidateTests
             var expectedUncaught = Assert.Throws<RpcException>(
                 () => Validate.Check(new ApprovePaymentQuoteResponse())).Status.Detail;
             var uncaught = await Assert.ThrowsAsync<RpcException>(
-                () => client.ApprovePaymentQuotesAsync(new ApprovePaymentQuoteRequest()).ResponseAsync);
+                () => client.ApprovePaymentQuotesAsync(ValidRequests.ApprovePaymentQuotes()).ResponseAsync);
             Assert.Equal(StatusCode.Internal, uncaught.StatusCode);
             Assert.Equal(expectedUncaught, uncaught.Status.Detail);
         }
@@ -143,7 +143,7 @@ public class ValidateTests
     // The error ValidationInterceptor gives when a handler returns response.
     private static async Task<RpcException> InterceptorError<TResponse>(TResponse response) where TResponse : class =>
         await Assert.ThrowsAsync<RpcException>(() => new ValidationInterceptor().UnaryServerHandler(
-            new PayoutRequest(),
+            ValidRequests.PayOut(),
             new CallContext(),
             (PayoutRequest _, ServerCallContext _) => Task.FromResult(response)));
 

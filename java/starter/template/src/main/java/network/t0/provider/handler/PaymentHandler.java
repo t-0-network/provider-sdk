@@ -50,7 +50,6 @@ public class PaymentHandler extends ProviderServiceGrpc.ProviderServiceImplBase 
                 // AML check. Once it approves, expect an approvePaymentQuotes "last look" call.
                 // The pay-out side of this flow is shown in internal/CompleteManualAmlCheck.java.
             }
-            default -> log.warn("Unknown result type for payment {}", request.getPaymentId());
         }
 
         responseObserver.onNext(UpdatePaymentResponse.newBuilder().build());

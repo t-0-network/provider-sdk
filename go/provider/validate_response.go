@@ -17,10 +17,12 @@ import (
 
 // newValidationInterceptor creates a ConnectRPC interceptor that validates
 // requests and responses against buf.validate proto annotations. An invalid
-// request is refused by connectrpc.com/validate with connect.CodeInvalidArgument.
-// An invalid response, of a unary call or any message of a stream, becomes
-// connect.CodeInternal "response validation failed: <field>: <message>[; …]",
-// the error Validate returns.
+// request, of a unary call or any message of a stream, is refused by
+// connectrpc.com/validate with connect.CodeInvalidArgument "request validation
+// failed: <field>: <message>[; …]" (requestValidator), and a unary handler does
+// not run. An invalid response, again of a unary call or any message of a
+// stream, becomes connect.CodeInternal "response validation failed: <field>:
+// <message>[; …]", the error Validate returns.
 //
 // The interceptor adds one structured slog.Error line per response validation
 // failure (with rpc_method, response_type, violations, sdk_version fields) so
@@ -29,10 +31,27 @@ import (
 // set.
 func newValidationInterceptor(logger *slog.Logger, sdkVersion string) connect.Interceptor {
 	return &loggingValidationInterceptor{
-		requests:   validate.NewInterceptor(),
+		requests:   validate.NewInterceptor(validate.WithValidator(requestValidator{})),
 		logger:     logger,
 		sdkVersion: sdkVersion,
 	}
+}
+
+// requestValidator is the validator connectrpc.com/validate runs on requests:
+// the shared one, with its error in every SDK's text. The interceptor adds the
+// code and, for a *protovalidate.ValidationError, the buf.validate.Violations
+// detail.
+type requestValidator struct{}
+
+func (requestValidator) Validate(msg proto.Message, options ...protovalidate.ValidationOption) error {
+	err := validator().Validate(msg, options...)
+	if err == nil {
+		return nil
+	}
+	if ve := asValidationError(err); ve != nil {
+		return &validationError{format: contract.RequestInvalid, ve: ve}
+	}
+	return fmt.Errorf(contract.RequestValidationError, err)
 }
 
 type loggingValidationInterceptor struct {
@@ -123,26 +142,29 @@ func (i *loggingValidationInterceptor) logFailure(spec connect.Spec, resp any, v
 // protovalidate: connect.CodeInternal "response validation failed: <field>:
 // <message>[; …]", with the violations as a buf.validate.Violations detail.
 func newResponseValidationError(ve *protovalidate.ValidationError) *connect.Error {
-	connectErr := connect.NewError(connect.CodeInternal, &responseValidationError{ve: ve})
+	connectErr := connect.NewError(connect.CodeInternal, &validationError{format: contract.ResponseInvalid, ve: ve})
 	if detail, err := connect.NewErrorDetail(ve.ToProto()); err == nil {
 		connectErr.AddDetail(detail)
 	}
 	return connectErr
 }
 
-type responseValidationError struct {
-	ve *protovalidate.ValidationError
+// validationError is a protovalidate error in every SDK's text: format filled
+// with each violation as "<field>: <message>", joined by "; ".
+type validationError struct {
+	format string // contract.RequestInvalid or contract.ResponseInvalid
+	ve     *protovalidate.ValidationError
 }
 
-func (e *responseValidationError) Error() string {
+func (e *validationError) Error() string {
 	details := make([]string, 0, len(e.ve.Violations))
 	for _, v := range e.ve.Violations {
 		details = append(details, fieldPathString(v.Proto.GetField())+": "+v.Proto.GetMessage())
 	}
-	return fmt.Sprintf(contract.ResponseInvalid, strings.Join(details, "; "))
+	return fmt.Sprintf(e.format, strings.Join(details, "; "))
 }
 
-func (e *responseValidationError) Unwrap() error { return e.ve }
+func (e *validationError) Unwrap() error { return e.ve }
 
 // responseTypeName returns the proto FQN of the response message. It prefers
 // the actual response payload when present (success / partial-response paths),

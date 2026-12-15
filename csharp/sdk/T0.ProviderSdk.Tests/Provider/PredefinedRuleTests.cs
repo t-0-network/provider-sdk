@@ -49,13 +49,32 @@ public class PredefinedRuleTests
     public async Task Interceptor_HandlerBreakingPredefinedRule_IsAnsweredWithInternal()
     {
         var ex = await Assert.ThrowsAsync<RpcException>(() => new ValidationInterceptor().UnaryServerHandler(
-            new PayoutRequest(),
+            ValidRequests.PayOut(),
             new CallContext(),
             (PayoutRequest _, ServerCallContext _) =>
                 Task.FromResult(new PredefinedRuleReply { To = "abc", Ctrl = "abc" })));
 
         Assert.Equal(StatusCode.Internal, ex.StatusCode);
         Assert.Equal(Invalid, ex.Status.Detail);
+    }
+
+    [Fact]
+    public async Task Interceptor_RequestBreakingPredefinedRule_IsRefusedWithInvalidArgument()
+    {
+        var served = false;
+
+        var ex = await Assert.ThrowsAsync<RpcException>(() => new ValidationInterceptor().UnaryServerHandler(
+            new PredefinedRuleReply { To = "abc", Ctrl = "abc" },
+            new CallContext(),
+            (PredefinedRuleReply _, ServerCallContext _) =>
+            {
+                served = true;
+                return Task.FromResult(new PredefinedRuleReply { To = "0xabc", Ctrl = "abc" });
+            }));
+
+        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
+        Assert.Equal("request validation failed: to: must start with 0x", ex.Status.Detail);
+        Assert.False(served);
     }
 
     private sealed class CallContext : ServerCallContext

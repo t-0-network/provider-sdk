@@ -42,8 +42,6 @@ func (s *BeneficiaryServiceImplementation) PaymentIntentUpdate(
 			u.FundsReceived.GetPaymentMethod(),
 			u.FundsReceived.GetTransactionReference(),
 		)
-	default:
-		log.Printf("payment intent %d: unknown update variant\n", req.Msg.PaymentIntentId)
 	}
 	return connect.NewResponse(&payment_intent.PaymentIntentUpdateResponse{}), nil
 }

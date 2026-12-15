@@ -33,7 +33,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Every response a {@link ProviderServer} sends is validated: an invalid one reaches the caller as
  * INTERNAL "response validation failed: <field path>: <message>[; …]", with one ERROR log line.
  * A rule protovalidate cannot evaluate, met by {@link Validate#check} in the handler, reaches the
- * caller as INTERNAL "response validation error: <cause>".
+ * caller as INTERNAL "response validation error: <cause>". A request is validated before the handler
+ * runs: an invalid one is refused with INVALID_ARGUMENT "request validation failed: …".
  */
 class ResponseValidationIntegrationTest {
 
@@ -129,6 +130,24 @@ class ResponseValidationIntegrationTest {
     }
 
     @Test
+    @DisplayName("An invalid request is refused with INVALID_ARGUMENT before the handler runs, and not logged")
+    void invalidRequest_isRefused() throws Exception {
+        // An invalid response: INTERNAL if the handler ran.
+        nextResponse.set(PayoutResponse.getDefaultInstance());
+        PayoutRequest request = ValidRequests.payOut().toBuilder().clearAmount().build();
+
+        try (var client = providerClient()) {
+            assertThatThrownBy(() -> client.stub().payOut(request))
+                    .isInstanceOfSatisfying(StatusRuntimeException.class, e -> {
+                        assertThat(e.getStatus().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+                        assertThat(e.getStatus().getDescription())
+                                .isEqualTo("request validation failed: amount: value is required");
+                    });
+        }
+        assertThat(appender.list).isEmpty();
+    }
+
+    @Test
     @DisplayName("A valid response is sent")
     void validResponse_isSent() throws Exception {
         PayoutResponse valid = PayoutResponse.newBuilder()
@@ -137,7 +156,7 @@ class ResponseValidationIntegrationTest {
         nextResponse.set(valid);
 
         try (var client = providerClient()) {
-            assertThat(client.stub().payOut(PayoutRequest.getDefaultInstance())).isEqualTo(valid);
+            assertThat(client.stub().payOut(ValidRequests.payOut())).isEqualTo(valid);
         }
         assertThat(appender.list).isEmpty();
     }
@@ -161,7 +180,7 @@ class ResponseValidationIntegrationTest {
 
     private void assertRefused(String description, String responseType, String violations) throws Exception {
         try (var client = providerClient()) {
-            assertThatThrownBy(() -> client.stub().payOut(PayoutRequest.getDefaultInstance()))
+            assertThatThrownBy(() -> client.stub().payOut(ValidRequests.payOut()))
                     .isInstanceOfSatisfying(StatusRuntimeException.class, e -> {
                         assertThat(e.getStatus().getCode()).isEqualTo(Status.Code.INTERNAL);
                         assertThat(e.getStatus().getDescription()).isEqualTo(description);

@@ -25,6 +25,7 @@ from connectrpc.protocol import ProtocolType
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 from t0_provider_sdk._messages import UNKNOWN_PUBLIC_KEY
+from t0_provider_sdk.api.tzero.v1.common.common_pb2 import Decimal
 from t0_provider_sdk.api.tzero.v1.payment.provider_connect import (
     ProviderService,
     ProviderServiceASGIApplication,
@@ -42,6 +43,17 @@ OTHER_PRIVATE_KEY = "0x691db48202ca70d83cc7f5f3aa219536f9bb2dfe12ebb78a7bb634544
 # Large enough that the client is still sending when the refusal goes out.
 REFUSED_BODY_SIZE = 6 * 1024 * 1024
 TIMEOUT_S = 5.0
+UPDATE_LIMIT = UpdateLimitRequest(
+    limits=[
+        UpdateLimitRequest.Limit(
+            counterpart_id=2,
+            payout_limit=Decimal(),
+            credit_limit=Decimal(),
+            credit_usage=Decimal(),
+            reserve=Decimal(),
+        )
+    ]
+)
 
 
 class _HeldProvider(ProviderService):
@@ -117,7 +129,7 @@ async def test_refused_upload_leaves_the_other_calls_on_its_connection_alone(h2c
             )
 
         accepted, refused = client(NETWORK_PRIVATE_KEY), client(OTHER_PRIVATE_KEY)
-        in_flight = asyncio.create_task(accepted.update_limit(UpdateLimitRequest()))
+        in_flight = asyncio.create_task(accepted.update_limit(UPDATE_LIMIT))
         try:
             assert await asyncio.to_thread(provider.started.wait, TIMEOUT_S)
             with pytest.raises(ConnectError) as refusal:

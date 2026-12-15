@@ -28,13 +28,15 @@ from tzero.v1.payment.provider_connect import (
     ProviderServiceWSGIApplication,
 )
 
+from ..valid_requests import pay_out
+
 # The network's key: the server is built with its public key, the client signs as the network.
 NETWORK_PRIVATE_KEY = "0x6b30303de7b26bfb1222b317a52113357f8bb06de00160b4261a2fef9c8b9bd8"
 NETWORK_PUBLIC_KEY = "0x044fa1465c087aaf42e5ff707050b8f77d2ce92129c5f300686bdd3adfffe44567713bb7931632837c5268a832512e75599b6964f4484c9531c02e96d90384d9f0"
 OTHER_PRIVATE_KEY = "0x691db48202ca70d83cc7f5f3aa219536f9bb2dfe12ebb78a7bb634544858ee92"
 
 BASE_URL = "http://provider.test"
-PAY_OUT = payment_pb2.PayoutRequest(payment_id=42, payout_id=7, currency="EUR")
+PAY_OUT = pay_out()
 ACCEPTED = payment_pb2.PayoutResponse(accepted=payment_pb2.PayoutResponse.Accepted())
 # Generous: an answer comes in milliseconds. A call cancelled or stuck fails instead of hanging.
 CALL_TIMEOUT_MS = 5_000

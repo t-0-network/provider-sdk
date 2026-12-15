@@ -63,12 +63,15 @@ func freePort(t *testing.T) int {
 	return l.Addr().(*net.TCPAddr).Port
 }
 
-// The requests of the `call` cases are valid, so a server that validates requests reaches the
-// handler whose response the case is about.
-func TestProbe_CallRequestsValid(t *testing.T) {
+// The requests of the `call` cases are valid, so the server passes them to the handler whose
+// response the case is about, except the one the request-invalid case expects to be refused.
+func TestProbe_CallRequests(t *testing.T) {
 	for _, msg := range []proto.Message{approvePaymentQuotesRequest, payOutRequest} {
 		if err := protovalidate.Validate(msg); err != nil {
 			t.Errorf("%s: %v", msg.ProtoReflect().Descriptor().FullName(), err)
 		}
+	}
+	if err := protovalidate.Validate(payOutInvalidRequest); err == nil {
+		t.Error("payOutInvalidRequest is valid")
 	}
 }
