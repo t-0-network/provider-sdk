@@ -74,7 +74,7 @@ All SDKs check their crypto against the vectors in `cross_test/test_vectors.json
 cd cross_test/go_helper && go build -o go_helper . && go vet ./... && go test ./...
 ```
 
-The suites above run the cross tests too. In CI they fail rather than skip when the helper is missing. [docs/CROSS_LANGUAGE_TESTING.md](docs/CROSS_LANGUAGE_TESTING.md) covers the vectors, the helper's commands and the steps for adding an SDK.
+The suites above run the cross tests too. In CI they fail rather than skip when the helper is missing. [cross_test/README.md](cross_test/README.md) covers the vectors, the helper's commands and the steps for adding an SDK.
 
 ## Definition of done
 
@@ -130,7 +130,7 @@ Maintainers release only from GitHub Actions. They run the Release workflow (`re
 ## Further reading
 
 - [docs/STREAMING.md](docs/STREAMING.md): the streaming rules every SDK follows
-- [docs/CROSS_LANGUAGE_TESTING.md](docs/CROSS_LANGUAGE_TESTING.md): test vectors and the Go helper
+- [cross_test/README.md](cross_test/README.md): test vectors and the Go helper
 - [docs/HEALTH_SERVICE.md](docs/HEALTH_SERVICE.md): the health service
 - [docs/KYB_API.md](docs/KYB_API.md): the KYB API that serves the `kyc_sharing` services, its base URL, key and signing
 - [docs/CLI.md](docs/CLI.md): the CLI, its templates and the product-repository sync

@@ -58,7 +58,7 @@ Before a change is done:
 2. Run the full suite of every SDK you changed, not only the cross tests: other tests read the shared vectors too. A change of shared behavior runs all five.
 3. A suite that skips because the helper is missing has not run. Do not report the skip as a pass.
 
-A rule change follows [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md). Vectors, the helper and the server-to-server matrix: [`docs/CROSS_LANGUAGE_TESTING.md`](docs/CROSS_LANGUAGE_TESTING.md).
+A rule change follows [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md). The vectors and the helper: [`cross_test/README.md`](cross_test/README.md).
 
 ## Signature Protocol
 
