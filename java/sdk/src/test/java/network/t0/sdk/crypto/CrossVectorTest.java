@@ -161,7 +161,7 @@ class CrossVectorTest {
         }
     }
 
-    /** The deprecated public helper follows the SDK's one key rule (the provider delegates to it). */
+    /** The deprecated public helper follows the SDK's one key rule. */
     @Test
     @SuppressWarnings("deprecation")
     void publicKeyParsing_shouldMatchAllVectors() {

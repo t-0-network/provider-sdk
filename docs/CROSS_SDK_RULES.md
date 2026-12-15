@@ -111,5 +111,5 @@ Differences the owner approved. A new one needs the same approval, and is added 
 | Go | `go/signature/verify.go`, `go/provider/verify_signature.go` (the network key), `go/provider/signature_error.go`, `go/provider/handler.go`, `go/internal/pubkey` (key parser), `go/internal/envelope` (enveloped content types) |
 | Node | `node/sdk/src/common/signature.ts`, `node/sdk/src/common/service.ts`, `node/sdk/src/common/crypto/{keys,request}.ts` |
 | Python | `python/sdk/src/t0_provider_sdk/provider/{middleware,middleware_wsgi,interceptor,handler}.py`, `crypto/keys.py` |
-| Java | `java/sdk/src/main/java/network/t0/sdk/provider/SignatureVerificationInterceptor.java`, `crypto/SignatureVerifier.java` |
+| Java | `java/sdk/src/main/java/network/t0/sdk/provider/SignatureVerificationInterceptor.java`, `common/PublicKeys.java`, `crypto/SignatureVerifier.java` |
 | C# | `csharp/sdk/T0.ProviderSdk/Provider/SignatureVerificationMiddleware.cs` |

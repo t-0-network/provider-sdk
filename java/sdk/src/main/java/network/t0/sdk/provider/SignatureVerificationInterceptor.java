@@ -4,6 +4,7 @@ import network.t0.sdk.common.Messages;
 import io.grpc.*;
 import network.t0.sdk.common.Headers;
 import network.t0.sdk.common.HexUtils;
+import network.t0.sdk.common.PublicKeys;
 import network.t0.sdk.crypto.Keccak256;
 import network.t0.sdk.crypto.SignatureVerifier;
 import org.slf4j.Logger;
@@ -108,23 +109,10 @@ public final class SignatureVerificationInterceptor implements ServerInterceptor
             throw new IllegalArgumentException(Messages.NETWORK_PUBLIC_KEY_NOT_SET);
         }
         try {
-            return parsePublicKey(key);
+            return PublicKeys.parseHex(key);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(String.format(Messages.NETWORK_PUBLIC_KEY_INVALID, e.getMessage()), e);
         }
-    }
-
-    /**
-     * Parses a secp256k1 public key given in hex: an optional 0x or 0X prefix, then a point on the
-     * curve, such as a 33-byte compressed (0x02/0x03) or 65-byte uncompressed (0x04) key. Used for
-     * the configured key and for the X-Public-Key header.
-     *
-     * @return the key's 65-byte uncompressed encoding, the same for every form of one key
-     * @throws IllegalArgumentException if the hex is malformed or the bytes are not a key on the curve
-     */
-    @SuppressWarnings("deprecation") // The SDK's one key parser; deprecated only for applications.
-    static byte[] parsePublicKey(String publicKeyHex) {
-        return SignatureVerifier.parsePublicKeyHex(publicKeyHex);
     }
 
     /**
@@ -356,7 +344,7 @@ public final class SignatureVerificationInterceptor implements ServerInterceptor
      */
     private boolean isNetworkPublicKey(String publicKeyHex) {
         try {
-            return SignatureVerifier.publicKeysEqual(parsePublicKey(publicKeyHex), expectedNetworkPublicKey);
+            return SignatureVerifier.publicKeysEqual(PublicKeys.parseHex(publicKeyHex), expectedNetworkPublicKey);
         } catch (IllegalArgumentException e) {
             return false;
         }
