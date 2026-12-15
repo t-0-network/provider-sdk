@@ -2017,7 +2017,7 @@ type CreatePaymentRequest_TravelRuleData struct {
 	Beneficiary []*ivms.Person `protobuf:"bytes,20,rep,name=beneficiary,proto3" json:"beneficiary,omitempty"`
 	// *
 	// Why the payment is made, and the facts that support it. Passed to the payout provider unchanged.
-	PaymentPurpose *common.PaymentPurpose `protobuf:"bytes,40,opt,name=payment_purpose,json=paymentPurpose,proto3,oneof" json:"payment_purpose,omitempty"`
+	PaymentPurpose *ivms.PaymentPurpose `protobuf:"bytes,40,opt,name=payment_purpose,json=paymentPurpose,proto3,oneof" json:"payment_purpose,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -2066,7 +2066,7 @@ func (x *CreatePaymentRequest_TravelRuleData) GetBeneficiary() []*ivms.Person {
 	return nil
 }
 
-func (x *CreatePaymentRequest_TravelRuleData) GetPaymentPurpose() *common.PaymentPurpose {
+func (x *CreatePaymentRequest_TravelRuleData) GetPaymentPurpose() *ivms.PaymentPurpose {
 	if x != nil {
 		return x.PaymentPurpose
 	}
@@ -2559,7 +2559,7 @@ var File_tzero_v1_payment_network_proto protoreflect.FileDescriptor
 
 const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\n" +
-	"\x1etzero/v1/payment/network.proto\x12\x10tzero.v1.payment\x1a\x1ctzero/v1/common/common.proto\x1a\x1dtzero/v1/common/timeout.proto\x1a'tzero/v1/common/payment_attribute.proto\x1a$tzero/v1/common/payment_method.proto\x1a%tzero/v1/common/payment_purpose.proto\x1a%tzero/v1/common/payment_receipt.proto\x1a\x1ftzero/v1/payment/provider.proto\x1a\x1divms101/v1/ivms/ivms101.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xa6\a\n" +
+	"\x1etzero/v1/payment/network.proto\x12\x10tzero.v1.payment\x1a\x1ctzero/v1/common/common.proto\x1a\x1dtzero/v1/common/timeout.proto\x1a'tzero/v1/common/payment_attribute.proto\x1a$tzero/v1/common/payment_method.proto\x1a%tzero/v1/common/payment_receipt.proto\x1a\x1ftzero/v1/payment/provider.proto\x1a\x1divms101/v1/ivms/ivms101.proto\x1a%ivms101/v1/ivms/payment_purpose.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xa6\a\n" +
 	"\x12UpdateQuoteRequest\x12C\n" +
 	"\apay_out\x18\n" +
 	" \x03(\v2*.tzero.v1.payment.UpdateQuoteRequest.QuoteR\x06payOut\x1a\xbc\x06\n" +
@@ -2656,7 +2656,7 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\n" +
 	"total_used\x18\x1e \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\ttotalUsed\x12M\n" +
 	"\x11prefunding_amount\x182 \x01(\v2\x18.tzero.v1.common.DecimalB\x06\xbaH\x03\xc8\x01\x01R\x10prefundingAmountB\x0f\n" +
-	"\x06result\x12\x05\xbaH\x02\b\x01\"\xa1\a\n" +
+	"\x06result\x12\x05\xbaH\x02\b\x01\"\x99\a\n" +
 	"\x14CreatePaymentRequest\x125\n" +
 	"\x11payment_client_id\x18\n" +
 	" \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\x0fpaymentClientId\x12?\n" +
@@ -2671,14 +2671,14 @@ const file_tzero_v1_payment_network_proto_rawDesc = "" +
 	"\x06ccp_id\x18Z \x01(\rB\r\xbaH\n" +
 	"*\b\x18\xff\xff\xff\xff\a \x00H\x01R\x05ccpId\x88\x01\x01\x12g\n" +
 	"\x10travel_rule_data\x18d \x01(\v25.tzero.v1.payment.CreatePaymentRequest.TravelRuleDataB\x06\xbaH\x03\xc8\x01\x01R\x0etravelRuleData\x124\n" +
-	"\x0flegal_entity_id\x18n \x01(\rB\a\xbaH\x04*\x02 \x00H\x02R\rlegalEntityId\x88\x01\x01\x1a\x96\x02\n" +
+	"\x0flegal_entity_id\x18n \x01(\rB\a\xbaH\x04*\x02 \x00H\x02R\rlegalEntityId\x88\x01\x01\x1a\x8e\x02\n" +
 	"\x0eTravelRuleData\x129\n" +
 	"\n" +
 	"originator\x18\n" +
 	" \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\n" +
 	"originator\x12;\n" +
-	"\vbeneficiary\x18\x14 \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12M\n" +
-	"\x0fpayment_purpose\x18( \x01(\v2\x1f.tzero.v1.common.PaymentPurposeH\x00R\x0epaymentPurpose\x88\x01\x01B\x12\n" +
+	"\vbeneficiary\x18\x14 \x03(\v2\x0f.ivms101.PersonB\b\xbaH\x05\x92\x01\x02\b\x01R\vbeneficiary\x12E\n" +
+	"\x0fpayment_purpose\x18( \x01(\v2\x17.ivms101.PaymentPurposeH\x00R\x0epaymentPurpose\x88\x01\x01B\x12\n" +
 	"\x10_payment_purposeJ\x04\b\x1e\x10\x1fR#originator_provider_legal_entity_idB\v\n" +
 	"\t_quote_idB\t\n" +
 	"\a_ccp_idB\x12\n" +
@@ -2872,7 +2872,7 @@ var file_tzero_v1_payment_network_proto_goTypes = []any{
 	(*common.Decimal)(nil),                              // 43: tzero.v1.common.Decimal
 	(*timestamppb.Timestamp)(nil),                       // 44: google.protobuf.Timestamp
 	(*ivms.Person)(nil),                                 // 45: ivms101.Person
-	(*common.PaymentPurpose)(nil),                       // 46: tzero.v1.common.PaymentPurpose
+	(*ivms.PaymentPurpose)(nil),                         // 46: ivms101.PaymentPurpose
 	(*PayoutRate)(nil),                                  // 47: tzero.v1.payment.PayoutRate
 }
 var file_tzero_v1_payment_network_proto_depIdxs = []int32{
@@ -2932,7 +2932,7 @@ var file_tzero_v1_payment_network_proto_depIdxs = []int32{
 	43, // 53: tzero.v1.payment.GetQuoteResponse.ProviderQuote.Settlement.prefunding_amount:type_name -> tzero.v1.common.Decimal
 	45, // 54: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.originator:type_name -> ivms101.Person
 	45, // 55: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.beneficiary:type_name -> ivms101.Person
-	46, // 56: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.payment_purpose:type_name -> tzero.v1.common.PaymentPurpose
+	46, // 56: tzero.v1.payment.CreatePaymentRequest.TravelRuleData.payment_purpose:type_name -> ivms101.PaymentPurpose
 	43, // 57: tzero.v1.payment.CreatePaymentResponse.Accepted.settlement_amount:type_name -> tzero.v1.common.Decimal
 	43, // 58: tzero.v1.payment.CreatePaymentResponse.Accepted.payout_amount:type_name -> tzero.v1.common.Decimal
 	43, // 59: tzero.v1.payment.CreatePaymentResponse.SettlementRequired.settlement_amount:type_name -> tzero.v1.common.Decimal
