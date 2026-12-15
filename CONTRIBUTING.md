@@ -31,7 +31,7 @@ node/sdk/       TypeScript SDK (@t-0/provider-sdk)
 node/starter/   TypeScript starter template
 python/sdk/     Python SDK (t0-provider-sdk)
 python/starter/ Python starter template
-java/sdk/       Java SDK (network.t-0:provider-sdk-java)
+java/sdk/       Java SDK (com.github.t-0-network:provider-sdk)
 java/starter/   Java starter template
 csharp/         C# SDK + starter template
 cross_test/     Cross-language test vectors + shared Go helper
@@ -139,4 +139,4 @@ Maintainers release only from GitHub Actions. They run the Release workflow (`re
 - [docs/CROSS_SDK_RULES.md](docs/CROSS_SDK_RULES.md): the rules that every SDK follows
 - How each SDK is built, and its traps: [Go](go/CLAUDE.md), [TypeScript](node/CLAUDE.md), [Python](python/CLAUDE.md), [Java](java/CLAUDE.md), [C#](csharp/CLAUDE.md)
 - How to use each SDK: [Go](go/README.md), [TypeScript](node/sdk/README.md), [Python](python/README.md), [Java](java/README.md), [C#](csharp/README.md)
-- [docs/java/](docs/java/): signature verification in Java, proto schemas, GitHub and Maven Central setup
+- [docs/java/](docs/java/): signature verification in Java, proto schemas, GitHub and JitPack setup

@@ -12,7 +12,7 @@ A template is the directory `<lang>/starter/template/`, a project that builds on
 - The Git ignore file is named `dot-gitignore`, because Gradle and NuGet packaging strip dotfiles.
 - Go files are embedded with a `.tmpl` suffix, or the CLI would compile them. The template keeps its real module path, and the CLI replaces it with the value of `--module`.
 - `.env.example` has an active `PROVIDER_PRIVATE_KEY=` line and the line `# your_public_key_here`. The CLI writes the new keys there. A local `.env` is never embedded, so a developer's key cannot reach a release.
-- The Java template has the line `val sdkRepository = "jitpack"` and the SDK at version `+`. The CLI rewrites both by exact text. A released CLI pins the SDK to its own version, so a project starts on the SDK that was released with its CLI.
+- The Java template depends on the SDK as `com.github.t-0-network:provider-sdk:+`, resolved from JitPack. A released CLI pins that coordinate to its own version by exact text, so a project starts on the SDK that was released with its CLI.
 
 **To change a template,** edit it and run `go generate ./... && go test ./...` in `cli/`. That covers the scaffolding only. [`ci-cli.yaml`](../.github/workflows/ci-cli.yaml) also builds each new project against the SDKs of the same commit.
 

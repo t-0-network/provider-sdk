@@ -100,7 +100,6 @@ updates:
     cooldown:
       default-days: 3
     ignore:
-      - dependency-name: "network.t-0:provider-sdk-java"           # template, release-owned
       - dependency-name: "com.github.t-0-network:provider-sdk"
 
   # csharp.slnx holds only the SDK and its tests, so the starter is listed on its own.

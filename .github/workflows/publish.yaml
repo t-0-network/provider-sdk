@@ -294,53 +294,6 @@ jobs:
         working-directory: python
         run: uv publish --trusted-publishing always dist/t0_provider_sdk-*
 
-  publish-java:
-    name: Publish Java
-    needs: [build-go, build-node, build-java, build-python, build-csharp, build-cli]
-    # 2vcpu is sufficient — most time is spent polling Maven Central for deployment status
-    runs-on: blacksmith-2vcpu-ubuntu-2404
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          show-progress: false
-
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: "temurin"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Get version from tag
-        id: version
-        run: echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-
-      - name: Verify SDK version matches tag
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          RUNTIME=$(grep '^sdk.version=' java/sdk/src/main/resources/META-INF/sdk-version.properties | cut -d= -f2)
-          PKG=$(grep '^version=' java/gradle.properties | cut -d= -f2)
-          [ "$RUNTIME" = "$VERSION" ] || { echo "::error::java/sdk/src/main/resources/META-INF/sdk-version.properties has $RUNTIME, tag is v$VERSION"; exit 1; }
-          [ "$PKG" = "$VERSION" ]     || { echo "::error::java/gradle.properties has $PKG, tag is v$VERSION"; exit 1; }
-          echo "Java SDK runtime + package version $VERSION matches tag"
-
-      - name: Build
-        working-directory: java
-        run: |
-          chmod +x gradlew
-          ./gradlew build -x test --no-daemon
-
-      - name: Publish to Maven Central
-        working-directory: java
-        run: ./gradlew publishAggregationToCentralPortal --no-daemon
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          MAVEN_CENTRAL_USERNAME: ${{ vars.OSSRH_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
-
   publish-csharp:
     name: Publish C# (NuGet)
     needs: [build-go, build-node, build-java, build-python, build-csharp, build-cli]
@@ -381,7 +334,7 @@ jobs:
 
   publish-cli:
     name: Publish Unified CLI
-    needs: [build-go, build-node, build-java, build-python, build-csharp, build-cli, publish-go, publish-node-sdk, publish-python-sdk, publish-java, publish-csharp]
+    needs: [build-go, build-node, build-java, build-python, build-csharp, build-cli, publish-go, publish-node-sdk, publish-python-sdk, publish-csharp]
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Generate GitHub App Token
@@ -438,12 +391,29 @@ jobs:
           gh release upload "v${VERSION}" dist/t0-init-* cli/start.sh cli/start.ps1 --clobber
 
   # --- Post-publish ---
+  # Java is published only on JitPack: JitPack builds the tag itself, and this
+  # job makes that first request and waits for it to serve a POM.
   verify-jitpack:
     name: Verify JitPack
-    needs: [publish-java]
     # Only polls HTTP — minimal resources needed
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Verify SDK version matches tag
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          VERSION="${VERSION#v}"
+          RUNTIME=$(grep '^sdk.version=' java/sdk/src/main/resources/META-INF/sdk-version.properties | cut -d= -f2)
+          PKG=$(grep '^version=' java/gradle.properties | cut -d= -f2)
+          [ "$RUNTIME" = "$VERSION" ] || { echo "::error::java/sdk/src/main/resources/META-INF/sdk-version.properties has $RUNTIME, tag is v$VERSION"; exit 1; }
+          [ "$PKG" = "$VERSION" ]     || { echo "::error::java/gradle.properties has $PKG, tag is v$VERSION"; exit 1; }
+          echo "Java SDK runtime + package version $VERSION matches tag"
+
       - name: Wait for JitPack availability
         env:
           VERSION: ${{ github.ref_name }}
@@ -455,7 +425,7 @@ jobs:
           URL="https://jitpack.io/com/github/t-0-network/provider-sdk/${VERSION}/provider-sdk-${VERSION}.pom"
           for i in $(seq 1 $MAX_ATTEMPTS); do
             echo "Attempt $i/$MAX_ATTEMPTS - checking $URL"
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL")
+            HTTP_CODE=$(curl -s --max-time 30 -o /dev/null -w "%{http_code}" "$URL" || true)
             if [ "$HTTP_CODE" = "200" ]; then
               echo "JitPack artifact verified!"
               exit 0

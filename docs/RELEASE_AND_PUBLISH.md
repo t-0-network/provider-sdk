@@ -82,15 +82,13 @@ build-go  build-node  build-java  build-python  build-csharp  build-cli
    \          |           |            |             |           /
     \---------+-----------+------------+-------------+----------/
                                    |
-     ┌──────────┬─────────────┬────┴────────┬───────────────┐
-     │          │             │             │               │
-publish-go  publish-node-sdk  publish-py-sdk  publish-java  publish-csharp
-     \          |             |             |               /
-      \---------+-------------+--------+---+              /
-                                       │                 /
-                                  publish-cli           /
-                                                       /
-                                             verify-jitpack (after publish-java)
+        publish-go  publish-node-sdk  publish-py-sdk  publish-csharp
+              \          |             |             /
+               \---------+-------------+------------/
+                                              |
+                                         publish-cli
+
+verify-jitpack (from the tag, independently): version check, then polls JitPack
 ```
 
 ### Build gate
@@ -118,13 +116,12 @@ Inlined per-job (rather than as a single shared `validate-versions` job) so each
 | `publish-go` | blacksmith | `go/sdkversion/version.go` matches tag | Creates + pushes the Go module tag (`go/vX.Y.Z`). The tag is created here (not in `release.yaml`) so that nothing running on the release commit can race a public-proxy lookup ahead of it (see "Things not to do here" above). The job itself never queries `proxy.golang.org` for the SDK and does **not** warm it; the proxy indexes the tag on its own once GitHub has replicated it. Then it rebuilds the `file://` layout with `sumtool` from the tagged tree and runs `go build -mod=readonly ./...` in `go/starter/template` behind the same gate + chain as `release.yaml`, verifying that the `go.sum` entry `release.yaml` precomputed matches the tagged tree. `-mod=readonly` fails on a missing line as well as a wrong hash. This job pushes tags, never commits. No artifact upload — Go modules are served from the git tag itself. |
 | `publish-node-sdk` | **`ubuntu-latest`** (npm provenance requires GitHub-hosted) | `node/sdk/src/version.ts` + `node/sdk/package.json` match tag | Generates the protobuf code, builds, then `npm publish --provenance --access public`. |
 | `publish-python-sdk` | blacksmith, env `pypi-sdk` | `_version.py` + `pyproject.toml` match tag | Generates the protobuf code, then `uv build --package t0-provider-sdk` and `uv publish --trusted-publishing always`. |
-| `publish-java` | blacksmith (2vcpu — most time is Maven Central polling) | `META-INF/sdk-version.properties` + `gradle.properties` match tag | `./gradlew publishAggregationToCentralPortal`. |
 | `publish-csharp` | blacksmith, env `nuget` | sdk csproj `<Version>` matches tag | Generates the protobuf code, then `dotnet pack` for sdk; `dotnet nuget push` to `nuget.org`. Auth via `NuGet/login@v1` OIDC → temporary key (no long-lived token). |
 | `publish-cli` | blacksmith | — (waits for all builds + all SDK publishes) | Cross-compiles `t0-init` for linux/darwin/windows × amd64/arm64, uploads binaries to the GitHub Release. |
 
 ### Post-publish verification
 
-`verify-jitpack` polls `jitpack.io` for the Java artifact for up to ~10 minutes. JitPack builds on demand, so this confirms the published Maven Central artifact is also reachable by Gradle users who pick the JitPack repository in `build.gradle.kts`.
+`verify-jitpack` first asserts the Java version sites match the tag, then polls `jitpack.io` for the Java artifact for up to ~10 minutes. JitPack builds on demand from the tag, so this confirms the Java SDK is reachable at its JitPack coordinates. The Java SDK is published only on JitPack; there is no `publish-java` job and no Maven Central upload.
 
 ---
 
@@ -148,21 +145,18 @@ Repository settings → Secrets and variables → Actions:
 |---|---|---|---|
 | `CI_APP_CLIENT_ID` | variable | `release.yaml`, `publish.yaml` (`publish-go`, `publish-cli`), `generate-clients.yaml`, `cli_sync.yaml` | Client ID of the GitHub App whose token pushes the release commit and tags. A push made with `GITHUB_TOKEN` would not trigger `publish.yaml`. |
 | `CI_APP_PRIVATE_KEY` | secret | same as above | The GitHub App's private key |
-| `OSSRH_USERNAME` | variable | `publish-java` | Maven Central (Central Portal) user token name, passed as `MAVEN_CENTRAL_USERNAME` |
-| `OSSRH_PASSWORD` | secret | `publish-java` | Maven Central user token password, passed as `MAVEN_CENTRAL_PASSWORD` |
-| `GPG_PRIVATE_KEY` | secret | `publish-java` | Armored GPG key that signs the Maven artifacts |
 
 The other registries need no stored credentials:
 - **npm** uses trusted publishing over OIDC (`id-token: write`) with provenance, on a GitHub-hosted runner.
 - **PyPI** uses trusted publishing in the `pypi-sdk` environment.
 - **NuGet** uses `NuGet/login` OIDC in the `nuget` environment, which exchanges the token for a temporary API key.
 
-Setting up the GitHub App, the GPG key and the Maven Central token: [`java/GITHUB_SETUP.md`](./java/GITHUB_SETUP.md).
+Setting up the GitHub App: [`java/GITHUB_SETUP.md`](./java/GITHUB_SETUP.md).
 
 ---
 
 ## Operating notes
 
-- **Never trigger `publish.yaml` manually.** It will refuse to publish if the tag doesn't match the runtime constants, but it will also try to actually publish to npm / PyPI / Maven Central / NuGet on success — there's no "dry run" mode.
+- **Never trigger `publish.yaml` manually.** It will refuse to publish if the tag doesn't match the runtime constants, but it will also try to actually publish to npm / PyPI / NuGet on success — there's no "dry run" mode.
 - **Never `git tag vX.Y.Z` by hand.** `release.yaml` pushes the root `vX.Y.Z` tag (which triggers publish); `publish.yaml`'s `publish-go` job then creates the `go/vX.Y.Z` module tag. Don't create any of them manually.
-- **Re-running a failed publish job:** safe for idempotent steps (Go tag push and readonly rebuild, JitPack verify). For npm/PyPI/Maven Central/NuGet, the registry rejects duplicate version uploads, so a re-run after a successful publish will fail loudly — that's the intended behaviour. If a publish job partially failed, fix the cause and ask the user before re-running.
+- **Re-running a failed publish job:** safe for idempotent steps (Go tag push and readonly rebuild, JitPack verify). For npm/PyPI/NuGet, the registry rejects duplicate version uploads, so a re-run after a successful publish will fail loudly — that's the intended behaviour. If a publish job partially failed, fix the cause and ask the user before re-running.

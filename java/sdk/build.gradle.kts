@@ -3,8 +3,6 @@ plugins {
     id("build.buf") version "0.11.2"
     id("me.champeau.jmh") version "0.7.4"
     `maven-publish`
-    signing
-    id("com.gradleup.nmcp")
 }
 
 val grpcVersion = "1.86.0"
@@ -101,7 +99,11 @@ tasks.withType<Javadoc> {
 publishing {
     publications {
         create<MavenPublication>("mavenJava") {
-            artifactId = "provider-sdk-java"
+            // Published under the JitPack coordinate consumers resolve, so a
+            // local `publishToMavenLocal` lands where a scaffolded project looks
+            // for it.
+            groupId = "com.github.t-0-network"
+            artifactId = "provider-sdk"
             from(components["java"])
 
             pom {
@@ -133,26 +135,4 @@ publishing {
         }
     }
 
-    // Staging repository for JReleaser (disabled - using NMCP)
-    // Uncomment if switching back to JReleaser
-    /*
-    repositories {
-        maven {
-            name = "staging"
-            url = uri(layout.buildDirectory.dir("staging-deploy"))
-        }
-    }
-    */
-}
-
-signing {
-    // Try env var first, then file
-    val keyFile = rootProject.file(".signing-key.gpg")
-    val signingKey: String? = System.getenv("GPG_PRIVATE_KEY")
-        ?: if (keyFile.exists()) keyFile.readText() else null
-
-    if (signingKey != null) {
-        useInMemoryPgpKeys(signingKey, "")
-        sign(publishing.publications["mavenJava"])
-    }
 }

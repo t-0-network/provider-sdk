@@ -18,8 +18,8 @@ How the Java SDK is built, and the traps in it. Rules shared by every SDK: [`doc
 - **Java 17 for clients, JDK 21 to build.** The SDK compiles with `--release 17`. The starter template compiles for 21.
 - The runtime version is in `META-INF/sdk-version.properties`, a classpath resource, so that it survives shading.
 - The starter's Docker images are Ubuntu-based, not alpine, because ARM64 is needed. Its `applicationName = "provider"` keeps the install path the same for every project name.
-- The CLI replaces `sdkRepository` and the SDK version in the template's `build.gradle.kts` by exact text. Change both sides together.
-- Git tags are `vX.Y.Z`; the Maven Central and JitPack version is `X.Y.Z`. JitPack builds `:sdk:publishToMavenLocal` on demand. Maven Central can take from minutes to hours.
+- The CLI replaces the SDK version in the template's `build.gradle.kts` by exact text (`com.github.t-0-network:provider-sdk:+`). Change both sides together.
+- Git tags are `vX.Y.Z`; the JitPack version is `X.Y.Z`. JitPack builds `:sdk:publishToMavenLocal` on demand when the artifact is first requested.
 - The protos and the generated code: [`docs/java/PROTO_SCHEMA_MANAGEMENT.md`](../docs/java/PROTO_SCHEMA_MANAGEMENT.md). Publishing setup: [`docs/java/GITHUB_SETUP.md`](../docs/java/GITHUB_SETUP.md).
 
 ## Git

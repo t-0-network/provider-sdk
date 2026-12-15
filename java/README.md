@@ -14,13 +14,13 @@ Scaffold a new provider project with one command:
 curl -fsSL https://github.com/t-0-network/provider-sdk/releases/latest/download/start.sh | sh -s -- --lang=java my-provider
 ```
 
-`--repository maven-central` selects Maven Central; JitPack is the default. All flags and the install-only form: [cli/README.md](../cli/README.md). What `init` creates: [starter template README](starter/template/README.md).
+The scaffold resolves the SDK from JitPack. All flags and the install-only form: [cli/README.md](../cli/README.md). What `init` creates: [starter template README](starter/template/README.md).
 
 ## Installation
 
 To use the SDK directly, add the dependency to your `build.gradle.kts`:
 
-**JitPack** (recommended):
+The SDK is published only on JitPack:
 
 ```kotlin
 repositories {
@@ -30,14 +30,6 @@ repositories {
 
 dependencies {
     implementation("com.github.t-0-network:provider-sdk:<version>")
-}
-```
-
-**Maven Central:**
-
-```kotlin
-dependencies {
-    implementation("network.t-0:provider-sdk-java:<version>")
 }
 ```
 
