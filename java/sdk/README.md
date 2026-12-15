@@ -88,7 +88,7 @@ DownloadedFile file = KycFiles.downloadFile(files.stub(),
         DownloadFileRequest.newBuilder().setFileId(fileId).build());
 ```
 
-A download holds up to twice the file in memory: the chunks and the joined bytes. A 50 MiB file can take 100 MiB. One transfer uses the stream timeout (5 minutes) unless the caller sets a longer deadline on the stub (`withDeadlineAfter`), or a longer stream timeout on the client.
+A download holds the file in memory at least twice: the buffer it grows and the bytes it returns. A 50 MiB file takes 100 MiB or more. One transfer uses the stream timeout (5 minutes) unless the caller sets a longer deadline on the stub (`withDeadlineAfter`), or a longer stream timeout on the client.
 
 ## Errors and troubleshooting
 
