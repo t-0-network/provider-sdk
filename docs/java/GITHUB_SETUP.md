@@ -8,7 +8,7 @@ The Java SDK is published only on JitPack:
 
 | Channel | Purpose | Trigger |
 |---------|---------|---------|
-| **JitPack** | Builds on demand from GitHub | Automatic on-demand (first request for a version) |
+| **JitPack** | Builds on demand from GitHub | Automatic on-demand (at release time, `verify-jitpack` makes the first request for the version) |
 
 There is no Maven Central publication, so no Central Portal token and no GPG signing key are needed.
 
@@ -145,7 +145,7 @@ Where `TAG` can be:
    ↓
 3. Automatic: Tag triggers "Publish" workflow
    ↓
-4. Automatic: JitPack builds on first user request
+4. Automatic: `verify-jitpack` in the Publish workflow requests the version, and JitPack builds on that first request
 ```
 
 ## Troubleshooting
