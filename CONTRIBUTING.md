@@ -52,6 +52,7 @@ cd python && uv sync --all-packages && uv run ruff check . && uv run ruff format
 cd java && ./gradlew build
 cd csharp && dotnet test
 cd cli && go generate ./... && go test ./...
+python3 scripts/check-docs.py   # dead references in the docs
 ```
 
 The Node, Python, Java and C# suites include cross-language tests against a shared Go helper, so build the helper first (see below).
@@ -87,7 +88,7 @@ Before you open a pull request, check that:
 ## Rules that are easy to break
 
 - **Sign and verify raw wire bytes.** Protobuf encoding is not canonical, so re-encoding a parsed message gives different bytes. Never sign or verify re-serialized output, in any language.
-- **Every provider server accepts both gRPC framings.** A gRPC request verifies whether its signature covers the framed body or the message without its 5-byte prefix, because the network signs either one depending on its transport (rule V6 in [docs/CROSS_SDK_RULES.md](docs/CROSS_SDK_RULES.md)). How Java does it: [docs/java/SIGNATURE_VERIFICATION.md](docs/java/SIGNATURE_VERIFICATION.md).
+- **Every provider server accepts both gRPC framings.** A gRPC request verifies whether its signature covers the framed body or the message without its 5-byte prefix, because a signer below the gRPC framer, such as the network, covers the prefix and one above it, such as the Java SDK's client, does not (rule V6 in [docs/CROSS_SDK_RULES.md](docs/CROSS_SDK_RULES.md)). How Java does it: [docs/java/SIGNATURE_VERIFICATION.md](docs/java/SIGNATURE_VERIFICATION.md).
 - **In a stream, only the first message is signed, and it is sent at once.** Never buffer a stream to sign it. Every SDK follows [docs/STREAMING.md](docs/STREAMING.md).
 - **Every place that holds the version is listed in the release workflows.** If you add one, add it to `release.yaml` and `publish.yaml` too. See [docs/VERSIONING.md](docs/VERSIONING.md).
 - **Dependencies follow [docs/DEPENDENCY_UPDATES.md](docs/DEPENDENCY_UPDATES.md).** Dependabot puts every update into one weekly pull request. A dependency on the signing path gets an audit, in that pull request or in one of its own.
@@ -113,7 +114,7 @@ When you change a proto yourself, also regenerate `go/api/` and commit it: run `
 
 Without a login, buf.build allows 10 generations an hour from one IP address. `buf registry login` raises the limit.
 
-The published npm, PyPI and NuGet packages contain the generated code, so installing them needs neither Buf nor protoc. Java generates its code during its Gradle build. For language-specific details, see [docs/python/PITFALLS.md](docs/python/PITFALLS.md) and [docs/java/PROTO_SCHEMA_MANAGEMENT.md](docs/java/PROTO_SCHEMA_MANAGEMENT.md).
+The published npm, PyPI and NuGet packages contain the generated code, so installing them needs neither Buf nor protoc. Java generates its code during its Gradle build. For language-specific details, see [python/CLAUDE.md](python/CLAUDE.md#dependencies-and-generated-code) and [docs/java/PROTO_SCHEMA_MANAGEMENT.md](docs/java/PROTO_SCHEMA_MANAGEMENT.md).
 
 ## Pull requests
 
@@ -135,8 +136,7 @@ Maintainers release only from GitHub Actions. They run the Release workflow (`re
 - [docs/CLI.md](docs/CLI.md): the CLI, its templates and the product-repository sync
 - [docs/VERSIONING.md](docs/VERSIONING.md) and [docs/RELEASE_AND_PUBLISH.md](docs/RELEASE_AND_PUBLISH.md): versions, releases and publishing
 - [docs/DEPENDENCY_UPDATES.md](docs/DEPENDENCY_UPDATES.md): handling Dependabot pull requests, and the audit for signing-path libraries
-- Go: [go/README.md](go/README.md)
-- TypeScript: [node/sdk/README.md](node/sdk/README.md)
-- Python: [python/README.md](python/README.md), [docs/python/ARCHITECTURE.md](docs/python/ARCHITECTURE.md), [docs/python/PITFALLS.md](docs/python/PITFALLS.md)
-- Java: [java/README.md](java/README.md), [java/sdk/README.md](java/sdk/README.md), [docs/java/](docs/java/) (signature verification, proto schemas, GitHub and Maven Central setup)
-- C#: [csharp/README.md](csharp/README.md), [docs/csharp/ARCHITECTURE.md](docs/csharp/ARCHITECTURE.md), [docs/csharp/QUICKSTART.md](docs/csharp/QUICKSTART.md)
+- [docs/CROSS_SDK_RULES.md](docs/CROSS_SDK_RULES.md): the rules that every SDK follows
+- How each SDK is built, and its traps: [Go](go/CLAUDE.md), [TypeScript](node/CLAUDE.md), [Python](python/CLAUDE.md), [Java](java/CLAUDE.md), [C#](csharp/CLAUDE.md)
+- How to use each SDK: [Go](go/README.md), [TypeScript](node/sdk/README.md), [Python](python/README.md), [Java](java/README.md), [C#](csharp/README.md)
+- [docs/java/](docs/java/): signature verification in Java, proto schemas, GitHub and Maven Central setup

@@ -52,7 +52,7 @@ plugins:
   # --- Python ---
   # include_imports also generates the buf.validate stubs: the generated code
   # imports `buf.validate.validate_pb2`, and no PyPI package ships that module
-  # (docs/python/PITFALLS.md, "buf.validate Dependency").
+  # (python/CLAUDE.md, "Dependencies and generated code").
   - remote: buf.build/protocolbuffers/python:v34.1
     out: python/sdk/src/t0_provider_sdk/api
     include_imports: true

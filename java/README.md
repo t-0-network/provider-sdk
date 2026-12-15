@@ -41,12 +41,4 @@ dependencies {
 }
 ```
 
-## Available Commands
-
-The commands to run, test and deploy the starter project: [starter template README](starter/template/README.md).
-
-To generate a new keypair, run `t0-init keygen` and set `PROVIDER_PRIVATE_KEY` to the private key it prints (see [`cli/README.md`](../cli/README.md)).
-
-## Troubleshooting
-
-Common problems and their fixes: the [SDK README](sdk/README.md#troubleshooting) and the [starter template README](starter/template/README.md#troubleshooting).
+How to use the library: [SDK README](sdk/README.md). Common problems: [in the SDK](sdk/README.md#errors-and-troubleshooting) and [in the starter project](starter/template/README.md#troubleshooting).

@@ -1,163 +1,43 @@
-# CLAUDE.md - Project Context & Requirements
+# Python SDK
 
-## CRITICAL CRYPTOGRAPHIC REQUIREMENT
+How the Python SDK is built, and the traps in it. Rules shared by every SDK: [`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md). Streaming: [`docs/STREAMING.md`](../docs/STREAMING.md). Usage: [`README.md`](README.md).
 
-**Signature verification and signing MUST use raw payload bytes.**
+## How it is built
 
-Protobuf encoding is not canonical — re-encoding a deserialized message produces different bytes. Always verify/sign against the original wire bytes, never re-serialized output. The ASGI/WSGI middleware intercepts raw body bytes BEFORE ConnectRPC deserializes them.
+- **Server, two phases.** The check needs the raw body, and no ConnectRPC interceptor sees it. So an ASGI or WSGI middleware verifies the raw bytes and stores the result in a `ContextVar`, and a ConnectRPC interceptor turns that result into the error. Do not merge the two.
+- The middleware answers a request that is not a POST itself. Any other rejected request goes on with an empty body, and the interceptor answers it before ConnectRPC reads or decodes anything.
+- **Client, a wrapper.** `SigningClient` (sync: `SigningSyncClient`) holds the `pyqwest` client and signs what ConnectRPC sends through it.
+- **Generic factories.** `handler()` and `new_service_client()`, and their sync versions, take any generated ConnectRPC class. Keep service-specific code out of them.
 
-```python
-# WRONG — re-encoded bytes will differ
-msg = SomeMessage()
-msg.ParseFromString(body)
-verify_signature(pub_key, keccak256(msg.SerializeToString() + ts), sig)
+## Server traps
 
-# CORRECT — use original wire bytes (middleware does this automatically)
-verify_signature(pub_key, keccak256(raw_body_bytes + ts), sig)
-```
+- **Fail closed.** `signature_error_var` defaults to `NOT_VERIFIED`, and the middleware resets it when the app returns, so a call that it did not verify is refused. `handler()` puts the signature interceptor first after the options have run, so no option can remove it.
+- The signature interceptor is a `MetadataInterceptor`. Only that kind runs for every method, streaming included, and before the body is read. `Interceptor` is a union of Protocols, not a base class.
+- **ASGI replay.** After the replayed body, `receive` must be the server's own. One that reports `http.disconnect` right after the body makes connectrpc cancel every handler that awaits, while a health check still passes. A test harness must also wait after the body.
+- A rejected ASGI request is answered at once, and the rest of its body is read before the response ends. The docstring of `_AnswerThenDrain` gives the reason.
+- **WSGI replay.** Reading `wsgi.input` consumes it, so the middleware puts back a `BytesIO` and sets `CONTENT_LENGTH`.
 
-## Build Commands
+## Client traps
 
-```bash
-uv sync --all-packages       # Install all dependencies
-uv run pytest -v              # Run all tests (SDK + integration + cross)
-uv run pytest sdk/tests -v    # Run SDK unit tests only
-uv run pytest tests/cross_test -v  # Run Go cross-tests (requires: cd ../cross_test/go_helper && go build -o go_helper .)
-uv run ruff check .           # Lint
-uv run ruff format --check .  # Format check (also a CI gate)
-```
+- **Wrap `pyqwest.Client`, never subclass it.** A subclass sends every method that it does not override unsigned. ConnectRPC calls only `get()`, `post()` and `stream()`; a GET is refused, because it has no body to sign.
+- **The content type decides what is signed, not the method called.** `stream()` carries every kind of call. Bytes that hold envelopes are signed over the first one, other bytes whole, and an iterator is always read as envelopes. The bytes cannot tell them apart: `DoubleValue(1.0)` also reads as an envelope.
+- The SDK's transports set `follow_redirects=False`, or the signed request goes to another server, and `tls_include_system_certs=True`, without which they trust no CA and every `https://` call fails.
 
-## Project Structure
+## Dependencies and generated code
 
-| Path in `python/` | Contents |
-|------|----------|
-| `pyproject.toml` | The uv workspace root and the dev dependencies |
-| `sdk/` | The `t0-provider-sdk` package, with its own `pyproject.toml` |
-| `sdk/src/t0_provider_sdk/crypto/` | Keccak-256, keys, the signer and the verifier |
-| `sdk/src/t0_provider_sdk/common/` | Header names |
-| `sdk/src/t0_provider_sdk/network/` | The client factories, the signing transport and the client defaults |
-| `sdk/src/t0_provider_sdk/provider/` | The ASGI and WSGI middleware, the signature interceptor, handler registration, response validation, the health service and the error types |
-| `sdk/src/t0_provider_sdk/kyc_sharing/` | Helpers that upload and download KYC files |
-| `sdk/src/t0_provider_sdk/api/` | Generated ConnectRPC code, not committed (`scripts/buf-generate.sh`, from the root `proto/`) |
-| `sdk/tests/` | SDK unit and integration tests |
-| `tests/cross_test/` | Go interop tests (they use the shared `cross_test/go_helper/`) |
-| `tests/starter/` | Tests of the starter template's code |
-| `starter/template/` | Project template (scaffolded by the unified CLI) |
+- **Keccak-256** comes from `Crypto.Hash.keccak`. `hashlib.sha3_256` pads differently, and `pysha3` does not build on Python 3.13.
+- `DSS` derives the RFC 6979 nonce from the hash object it gets. The signer passes one whose `new` is SHA-256's, or the signatures differ from those of the other SDKs (S6).
+- The exact `protoc-gen-connectrpc` pin in `pyproject.toml` equals the `connectrpc` floor in `sdk/pyproject.toml`. Stubs of one minor version can fail to import on another. Move both together.
+- The stubs are generated with `protobuf=google`. An app or client assembled by hand passes the `connectrpc.compat` codecs, and a `MethodInfo` built by hand needs a `stream_type`, as in `provider/health.py`.
+- Generated code imports `tzero.v1...` and `buf.validate` as top-level packages, so `t0_provider_sdk/__init__.py` puts `api/` on `sys.path`. Applications import the types through `t0_provider_sdk.api`, which works whatever was imported before.
+- Keep `include_imports: true` in `buf.gen.yaml` and the committed `__init__.py` files under `api/buf/`. Without them the import of `buf.validate` fails.
+- The dependency floors in `starter/template/pyproject.toml` belong to the customer's project, and Dependabot does not touch them. Raise one by hand, after checking how the template uses the library and that a test covers it.
 
-## Key Dependencies
+## Test traps
 
-| Package | Import | Purpose |
-|---------|--------|---------|
-| connectrpc | `connectrpc` | ConnectRPC runtime |
-| pyqwest | `pyqwest` | HTTP client (Rust-backed). The SDK builds its own transports with `follow_redirects=False` and `tls_include_system_certs=True` (without it a transport built this way trusts no CA and every https:// call fails) |
-| protobuf | `google.protobuf` | Message serialization |
-| pycryptodome | `Crypto.Hash.keccak`, `Crypto.PublicKey.ECC`, `Crypto.Signature.DSS` | Keccak256 and secp256k1 ECDSA |
-| protovalidate | `protovalidate` | Response validation against the `buf.validate` rules |
-| grpcio-health-checking | `grpc_health` | The `grpc.health.v1` messages of the health service |
+- `subprocess.run()` in an async test blocks the event loop that also runs the server, and the call times out. Use `asyncio.create_subprocess_exec`, and wait for a port with `asyncio.open_connection`.
+- Do not add `__init__.py` to `tests/` or `tests/cross_test/`. `sdk/tests/` is already a package named `tests`, and the two clash.
 
-Versions: `sdk/pyproject.toml`.
+## Git
 
-**DO NOT use:** `pysha3` (incompatible with Python 3.13), `hashlib.sha3_256()` (different padding from Keccak256).
-
-The `*_connect.py` stubs are generated by the `protoc-gen-connectrpc` dev dependency with `protobuf=google` (the reasons are in the root `buf.gen.yaml`). Its exact pin in `python/pyproject.toml` equals the `connectrpc` floor in `python/sdk/pyproject.toml`; keep the two equal. Hand-assembled apps or clients (see `provider/health.py`) must pass the `connectrpc.compat` codecs, and every `MethodInfo` they build needs a `stream_type`.
-
-## ConnectRPC Python Specifics
-
-- `Interceptor` is a **Union type**, not a base class: implement one of its Protocols. A `UnaryInterceptor` (`intercept_unary(self, call_next, request, ctx)`) runs for unary methods only. A `MetadataInterceptor` (`on_start(ctx)`, `on_end(token, ctx, error)`; sync: `on_start_sync`, `on_end_sync`) runs for every kind of method and sees only the headers. On a server, the metadata interceptors at the front of the list run before the request body is read.
-- Generated code imports as `tzero.v1.payment.provider_pb2` (not `t0_provider_sdk.api.tzero...`). The SDK's `__init__.py` puts `api/` on `sys.path`. The starter and the READMEs import the generated types through `t0_provider_sdk.api`.
-- Client constructors accept `http_client: pyqwest.Client | None` — we wrap pyqwest with `SigningClient` (not subclass).
-- ConnectRPC calls at most 3 methods on the client: `get()`, `post()`, `stream()`. Every call goes through `stream()`, a Connect GET included, and a GET is refused.
-- The `content` of `stream()` is an (async) iterator yielding one envelope per message for a client-streaming call, and bytes for the others: the envelope of the one request message for a gRPC unary or server-streaming call, the message itself for a Connect unary call.
-- A `ConnectClient` has one `timeout_ms` for all calls, so `new_service_client()` wraps the instance's `execute_*` methods to apply, where a call sets no `timeout_ms`, the method's `tzero.v1.common.timeout` option (read from the default descriptor pool, cached per method), else `timeout` (unary, 30 s by default) or `stream_timeout` (streams, 5 minutes by default). The factories pass `protocol`, `send_compression=None`, `timeout_ms=None`, the client interceptor `_RejectBidi` and, for `WireFormat.JSON`, the JSON codec to the generated class. `_RejectBidi` makes a bidirectional call raise `UNIMPLEMENTED` when it is made, before anything is sent, as Go's `rejectBidi` does.
-
-## Proto Code Generation
-
-The code in `sdk/src/t0_provider_sdk/api/` is generated, not committed. Run `scripts/buf-generate.sh` from the repository root before working on the SDK; the Git hooks run it after every checkout, pull and rebase. It uses the root `buf.gen.yaml`, whose connect plugin runs from this workspace's dev dependencies. Wheels and sdists ship the generated code although Git ignores it (`artifacts` in `sdk/pyproject.toml`). Details: [CONTRIBUTING.md, "Generated code"](../CONTRIBUTING.md#generated-code).
-
-## Cross-Tests with Go SDK
-
-```bash
-cd ../cross_test/go_helper && go build -o go_helper . && cd ../../python
-uv run pytest tests/cross_test/ -v
-```
-
-Uses the shared Go helper at `cross_test/go_helper/` (repo root). Validates: Keccak256 hash, public key derivation, bidirectional signature verification, end-to-end server-to-server communication (both ASGI and WSGI, plus health checks), and signed client and server streams, whose replies name the framing the helper verified and whose errors give the reason for a refusal. `test_probe.py` runs the shared `server_cases` against the ASGI and WSGI apps (`go_helper probe`), and `test_client_probe.py` the shared `client_cases` against both clients over Connect and gRPC (`go_helper client-probe`). In CI, tests fail (not skip) if the helper is missing.
-
-## Versioning
-
-Runtime version: `_version.py` (`__version__`). Full details: [`docs/VERSIONING.md`](../docs/VERSIONING.md).
-
-## Architecture (Go SDK Mapping)
-
-| Go SDK | Python SDK |
-|--------|-----------|
-| `crypto/hash.go` | `crypto/hash.py` |
-| `crypto/sign.go` | `crypto/signer.py` |
-| `crypto/verify_signature.go` | `crypto/verifier.py` |
-| `crypto/helper.go` | `crypto/keys.py` |
-| `common/header.go` | `common/headers.py` |
-| `network/signing_transport.go` | `network/signing.py` |
-| `network/client.go` | `network/client.py` |
-| `network/option.go` | `network/options.py` |
-| `signature/verify.go` | `provider/middleware.py` (ASGI), `provider/middleware_wsgi.py` (WSGI) |
-| `provider/signature_error.go` | `provider/interceptor.py` |
-| `provider/handler.go` | `provider/handler.py` |
-| `provider/error.go` | `provider/errors.py` |
-| `provider/health.go` | `provider/health.py` |
-| `provider/validate.go` | `provider/validate.py` |
-| `provider/validate_response.go` | `provider/validate_response.py` |
-| `kycsharing/files.go` | `kyc_sharing/__init__.py` |
-| `sdkversion/version.go` | `_version.py` |
-
-## Architectural Invariants
-
-- **Raw bytes:** Signature verification and signing always use original wire bytes, never re-serialized protobuf (see critical requirement above)
-- **Two-phase verification:** ASGI/WSGI middleware (raw bytes) → `contextvars.ContextVar` → ConnectRPC interceptor (error codes). Do not collapse into a single layer. The interceptor is a metadata interceptor at the front of the list, so connectrpc runs it before it reads the body: a rejected request goes on with an empty body, and the interceptor answers it without reading or decoding anything. On WSGI that empty input is also what connectrpc drains after the answer.
-- **Fail closed:** `signature_error_var` defaults to `NOT_VERIFIED` and the middleware resets it when the app returns, so a call it did not verify gets `INTERNAL` ("no signature result in context"). `handler()`/`handler_sync()` put the signature interceptor first after the options run, so no `HandlerOption` can remove it.
-- **Wrapper pattern:** `SigningClient` wraps `pyqwest.Client` via delegation, not a subclass: ConnectRPC calls only `get()`, `post()` and `stream()` on it, and each of them is signed or refused in the wrapper.
-- **What is signed is chosen by content type, not by entry point:** `application/connect+*`, `application/grpc` and `application/grpc+*` (Connect streams and every gRPC call) over the first envelope as sent; any other body (Connect unary) whole. The Go and Node clients use the same rule. The method that carries a call is a connectrpc detail. An iterator is always read as envelopes, whatever its content type.
-- **Streaming signs the first message and sends at once, never buffered.** The first chunk is checked to be exactly one envelope: one that ends early fails with `INVALID_ARGUMENT` ("streaming request ends inside its first message"), one that holds more fails with `INTERNAL`, and neither is signed. Details: [`docs/STREAMING.md`](../docs/STREAMING.md).
-- **The signer is checked, never trusted:** the client's first argument is a hex key or a `SignFn` (`sign_fn=` is the same, and refused together with a key). `_sign_request` checks what the `SignFn` returns (a 64- or 65-byte signature, sent unchanged, v not checked; then a 65-byte uncompressed key) and turns a failed check or an exception into `INTERNAL` "signing the request failed: <cause>", before anything is sent.
-- **Proto-agnostic:** `handler()`/`handler_sync()` and `new_service_client()`/`new_service_client_sync()` accept any generated ConnectRPC class. Do not add service-specific logic to these functions.
-
-## Signature Protocol Quick Reference
-
-```
-digest  = Keccak256(body_bytes || struct.pack("<Q", timestamp_ms))
-sig, pk = sign_fn(digest)   # 64-byte sig (r+s) or 65-byte (r+s+v), 65-byte uncompressed pubkey
-headers = { X-Public-Key: "0x"+pk.hex(), X-Signature: "0x"+sig.hex(), X-Signature-Timestamp: str(ms) }
-```
-
-`body_bytes` is the whole body of a Connect unary call, and the first envelope as sent of a Connect stream or any gRPC call (for gRPC unary, that is the whole body).
-
-How the server checks the key, the timestamp, the ±60 s window, the gRPC framing and the body (10 MiB by default), and its error codes, is the same in every SDK: [`docs/CROSS_SDK_RULES.md`](../docs/CROSS_SDK_RULES.md).
-
-## Error Hierarchy
-
-`SignatureVerificationError` (base) with 7 subclasses:
-- → `INVALID_ARGUMENT`: `MissingRequiredHeaderError`, `InvalidHeaderEncodingError`, `InvalidTimestampError` (a subclass of `InvalidHeaderEncodingError`, with a message of its own), `TimestampOutOfRangeError`
-- → `RESOURCE_EXHAUSTED`: `BodyTooLargeError`
-- → `UNAUTHENTICATED`: `UnknownPublicKeyError` (an `X-Public-Key` that is present but not the network key, hex or not), `SignatureFailedError`
-
-## Public API Surface
-
-The public names are the `__all__` lists in `crypto/`, `common/`, `network/` and `provider/__init__.py`. `provider` exports `validate`, which the package root (`t0_provider_sdk`) also exports. `kyc_sharing/__init__.py` has no `__all__`; its public names are `upload_file`, `upload_file_sync`, `download_file`, `download_file_sync` and `KYC_FILE_CHUNK_MAX_BYTES`.
-
-## Starter Template
-
-- Template files in `starter/template/`, scaffolded by the unified CLI (`cli/`)
-- `my-provider` literal replaced with the project name during scaffolding
-- `.env` created from `.env.example` with auto-generated private key
-- `template/pyproject.toml` `dependencies` are **customer-facing** and independent of the workspace `python/pyproject.toml` dev pins — Dependabot does not touch them. Bump explicitly with a safety analysis: grep `template/src/**` for the dep's actual usage and confirm an existing pytest path covers the same API surface on the new version.
-
-## Documentation
-
-Docs live in the top-level [`docs/python/`](../docs/python/) directory:
-- [`ARCHITECTURE.md`](../docs/python/ARCHITECTURE.md) — how the server verifies and the client signs, and why
-- [`PITFALLS.md`](../docs/python/PITFALLS.md) — critical gotchas and lessons learned
-- [`docs/STREAMING.md`](../docs/STREAMING.md) — the streaming rules shared by all SDKs
-
-## Git Workflow
-
-- NEVER commit or push without explicit user request
-- Run tests locally before suggesting commits
+Never commit or push without the user's request.
