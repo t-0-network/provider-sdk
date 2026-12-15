@@ -18,7 +18,7 @@
 #     its audit (docs/DEPENDENCY_UPDATES.md, "Updating a signing-path
 #     dependency") is done in that pull request, or the library is held back with
 #     `@dependabot ignore <name> <version>` and updated on its own:
-#       golang.org/x/crypto, golang.org/x/net, connectrpc.com/connect,
+#       golang.org/x/crypto, connectrpc.com/connect,
 #       github.com/btcsuite/*, github.com/decred/*,
 #       @noble/*, @connectrpc/connect, @connectrpc/connect-node,
 #       pycryptodome,

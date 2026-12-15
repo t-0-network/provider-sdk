@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
@@ -11,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -26,7 +24,6 @@ import (
 	"github.com/t-0-network/provider-sdk/go/api/tzero/v1/common"
 	"github.com/t-0-network/provider-sdk/go/api/tzero/v1/payment"
 	"github.com/t-0-network/provider-sdk/go/crypto"
-	"golang.org/x/net/http2"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -462,14 +459,13 @@ var connectClient = &http.Client{
 // the body is still being written.
 const expectContinueOver = 1 << 20
 
-var grpcClient = &http.Client{
-	Timeout: 60 * time.Second,
-	Transport: &http2.Transport{
-		AllowHTTP: true,
-		DialTLSContext: func(ctx context.Context, network, addr string, _ *tls.Config) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, network, addr)
-		},
-	},
+var grpcClient = &http.Client{Timeout: 60 * time.Second, Transport: h2cTransport()}
+
+// h2cTransport sends HTTP/2 without TLS.
+func h2cTransport() *http.Transport {
+	protocols := new(http.Protocols)
+	protocols.SetUnencryptedHTTP2(true)
+	return &http.Transport{Protocols: protocols}
 }
 
 // sendConnect sends a unary Connect request with method; a GET has no body and no Content-Type.

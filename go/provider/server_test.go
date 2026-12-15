@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"crypto/tls"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/net/http2"
 )
 
 // okHandler answers every request with 200 OK and an empty body.
@@ -141,32 +139,14 @@ func TestServer_H2CIdleTimeout(t *testing.T) {
 	conn, err := net.Dial("tcp", addr)
 	require.NoError(t, err)
 	defer func() { _ = conn.Close() }()
-	_, err = conn.Write([]byte(http2.ClientPreface))
+	// The HTTP/2 client preface and an empty SETTINGS frame, then nothing.
+	_, err = conn.Write([]byte("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + "\x00\x00\x00\x04\x00\x00\x00\x00\x00"))
 	require.NoError(t, err)
-	framer := http2.NewFramer(conn, conn)
-	require.NoError(t, framer.WriteSettings())
 
-	start := time.Now()
-	require.NoError(t, conn.SetReadDeadline(start.Add(5*time.Second)))
-	var goAway bool
-	for {
-		frame, err := framer.ReadFrame()
-		if err != nil {
-			var netErr net.Error
-			require.False(t, errors.As(err, &netErr) && netErr.Timeout(), "the idle connection was not closed")
-			break
-		}
-		switch f := frame.(type) {
-		case *http2.SettingsFrame:
-			if !f.IsAck() {
-				require.NoError(t, framer.WriteSettingsAck())
-			}
-		case *http2.GoAwayFrame:
-			goAway = true
-		}
-	}
-	require.True(t, goAway, "the server closes an idle connection with GOAWAY")
-	require.Less(t, time.Since(start), 5*time.Second)
+	require.NoError(t, conn.SetReadDeadline(time.Now().Add(5*time.Second)))
+	sent, err := io.ReadAll(conn)
+	require.NoError(t, err, "the idle connection was not closed")
+	require.Contains(t, string(sent), "\x00\x00\x08\x07", "the server closes an idle connection with GOAWAY")
 }
 
 func TestStartServer_PortAlreadyInUse(t *testing.T) {

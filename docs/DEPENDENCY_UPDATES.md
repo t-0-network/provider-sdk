@@ -41,13 +41,13 @@ Treat a dependency as being on the signing path if any of these is true, and als
   - `@connectrpc/connect` and `@connectrpc/connect-node` are pinned to one exact version in `node/sdk/package.json`.
   - They are updated together in one pull request, because `connect-node` depends on the exact version of `connect`.
   - Besides the vector tests, run `node/sdk/test/streaming.test.ts`, `node/sdk/test/unary_wire.test.ts` and `node/sdk/test/cross_stream.test.ts`.
-  - The Go client signs the body and the first stream envelope that `connectrpc.com/connect` builds, so that module is on the signing path too. Besides the vector tests, run `go test ./network/...` and the cross tests against `go_helper`. `golang.org/x/net` is handled the same way, because an update of it also moves `golang.org/x/crypto`.
+  - The Go client signs the body and the first stream envelope that `connectrpc.com/connect` builds, so that module is on the signing path too. Besides the vector tests, run `go test ./network/...` and the cross tests against `go_helper`.
 - **It is used by `cross_test/`,** or by the vector tests listed in step 6 below.
 - **It describes itself as crypto,** hash, signature, curve, KDF, MAC or random number generation.
 
 ## Updating a signing-path dependency
 
-Audit every signing-path library an update moves, whether it arrives in the weekly batch or in a pull request of its own. Coupled pairs move together: `@noble/curves` with `@noble/hashes`, the two `@connectrpc/connect` packages, and `golang.org/x/net` with `golang.org/x/crypto`. PR #99 is the reference.
+Audit every signing-path library an update moves, whether it arrives in the weekly batch or in a pull request of its own. Coupled pairs move together: `@noble/curves` with `@noble/hashes`, and the two `@connectrpc/connect` packages. PR #99 is the reference.
 
 1. **List the call sites.** Find every function of the library that the SDK uses, as a table: function | call site | direct test? (yes / indirect only / no).
 2. **Run the tests on the current version, before updating.** Note the test count and which suites cover the library.
