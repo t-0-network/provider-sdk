@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, {type TestContext} from "node:test";
-import {type Client, type CreatePaymentRequest, type CreatePaymentResponse, NetworkService} from "@t-0/provider-sdk";
+import {type Client, type CreatePaymentRequest, type CreatePaymentResponse, CreatePaymentResponse_Failure_Reason, NaturalPersonNameTypeCode, NetworkService, type Person} from "@t-0/provider-sdk";
 import submitPayment from "./submit_payment.js";
 
 // The demo passes a plain request object to the single RPC it calls, so the
@@ -28,12 +28,6 @@ function fakeClient(
 const text = (logged: unknown[][]): string => logged.map((parts) => parts.join(" ")).join("\n");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// ivms101.NaturalPersonNameTypeCode.NATURAL_PERSON_NAME_TYPE_CODE_LEGL
-// (proto/ivms101/v1/ivms/enum.proto) — keep in step with the demo constant in submit_payment.ts.
-const LEGL = 4;
-
-type TravelRule = NonNullable<CreatePaymentRequest["travelRuleData"]>;
-type Person = TravelRule["originator"][number];
 
 function assertLegalName(person: Person, primary: string, secondary: string): void {
   assert.equal(person.person.case, "naturalPerson");
@@ -42,7 +36,7 @@ function assertLegalName(person: Person, primary: string, secondary: string): vo
   }
   const identifiers = person.person.value.name?.nameIdentifiers;
   assert.equal(identifiers?.length, 1);
-  assert.equal(identifiers[0]?.nameIdentifierType, LEGL);
+  assert.equal(identifiers[0]?.nameIdentifierType, NaturalPersonNameTypeCode.LEGL);
   assert.equal(identifiers[0]?.primaryIdentifier, primary);
   assert.equal(identifiers[0]?.secondaryIdentifier, secondary);
 }
@@ -111,7 +105,7 @@ test("the demo builds one schema-valid CreatePayment request", async (t) => {
 
 test("a failure result is logged", async (t) => {
   const {calls, client, logged} = fakeClient(t, {
-    response: {result: {case: "failure", value: {reason: 10}}},
+    response: {result: {case: "failure", value: {reason: CreatePaymentResponse_Failure_Reason.QUOTE_NOT_FOUND}}},
   });
 
   await submitPayment(client);

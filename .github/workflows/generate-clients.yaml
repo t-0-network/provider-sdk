@@ -54,9 +54,12 @@ jobs:
 
       # Generates every SDK's code from the root buf.gen.yaml. Only go/api/ is
       # committed; the Node, Python and C# code is generated in each checkout
-      # (CONTRIBUTING.md, "Generated code").
+      # (CONTRIBUTING.md, "Generated code"). buf leaves the code of a deleted proto
+      # in place, so go/api/, which holds only generated files, is removed first.
       - name: Generate clients
-        run: buf generate
+        run: |
+          rm -rf go/api
+          buf generate
 
       - name: Commit generated files
         uses: stefanzweifel/git-auto-commit-action@v7

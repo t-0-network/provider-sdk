@@ -12,8 +12,13 @@ from __future__ import annotations
 import logging
 import uuid
 
-from ivms101.v1.ivms.enum_pb2 import NATURAL_PERSON_NAME_TYPE_CODE_LEGL
-from ivms101.v1.ivms.ivms101_pb2 import NaturalPerson, NaturalPersonName, NaturalPersonNameId, Person
+from t0_provider_sdk.api.ivms101.v1.ivms.enum_pb2 import NATURAL_PERSON_NAME_TYPE_CODE_LEGL
+from t0_provider_sdk.api.ivms101.v1.ivms.ivms101_pb2 import (
+    NaturalPerson,
+    NaturalPersonName,
+    NaturalPersonNameId,
+    Person,
+)
 from t0_provider_sdk.api.tzero.v1.common.common_pb2 import Decimal
 from t0_provider_sdk.api.tzero.v1.common.payment_method_pb2 import PaymentDetails
 from t0_provider_sdk.api.tzero.v1.payment.network_connect import NetworkServiceClient

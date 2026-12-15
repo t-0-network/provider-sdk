@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import uuid
 
-from ivms101.v1.ivms.ivms101_pb2 import Person
+from t0_provider_sdk.api.ivms101.v1.ivms.ivms101_pb2 import Person
 from t0_provider_sdk.api.tzero.v1.common.common_pb2 import Decimal
 from t0_provider_sdk.api.tzero.v1.payment_intent.network_connect import PaymentIntentServiceClient
 from t0_provider_sdk.api.tzero.v1.payment_intent.network_pb2 import CreatePaymentIntentRequest

@@ -26,6 +26,14 @@ node/
 └── starter/template/     # Starter template (scaffolded by the unified CLI)
 ```
 
+## Public exports and enum values
+
+A client can import only what `sdk/src/index.ts` exports: `package.json` opens `.` and `./crypto`, not the generated files. So everything that a client passes to the SDK or gets from it is exported there, directly or in a namespace such as `KycSharing`: services, messages and enums, including the `ivms101` ones.
+
+- `sdk/src/index.ts` lists the generated files by hand. When a proto file is added, moved or deleted, also in a sync PR from the backend, update the list in the same PR. `sdk/test/package_exports.test.ts` fails when a type that the exported services and messages use is not exported.
+- Never write an enum value as a number, in the SDK, the starter, the tests or the docs: `NaturalPersonNameTypeCode.LEGL`, not `4`.
+- When the starter needs a type that the SDK does not export, export it from the SDK in the same PR. Do not copy the value into a local constant and do not explain the gap in a comment.
+
 ## Publishing
 
 - The SDK is published to npm with `--provenance --access public`
