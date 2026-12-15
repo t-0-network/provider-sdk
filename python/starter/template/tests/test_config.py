@@ -2,14 +2,8 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from provider.config import ConfigurationError, load_config  # noqa: E402
+from provider.config import ConfigurationError, load_config
 
 PRIVATE_KEY = "ab" * 32
 NETWORK_PUBLIC_KEY = "cd" * 32

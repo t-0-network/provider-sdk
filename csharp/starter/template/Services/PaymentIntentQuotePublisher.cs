@@ -11,8 +11,10 @@ namespace MyProvider.Services;
 // Recommended: publish at least once per 5 seconds, but not more than once per second.
 // Each quote expires at publish time + publishing interval + 35 s: a client that gets it just
 // before the next publish still has 30 s to use it; the 5 s cover network delay.
-public class PaymentIntentQuotePublisher(PaymentIntentService.PaymentIntentServiceClient client)
-    : QuotePublisherService(ConfiguredInterval)
+public class PaymentIntentQuotePublisher(
+    PaymentIntentService.PaymentIntentServiceClient client,
+    IHostApplicationLifetime lifetime)
+    : QuotePublisherService(ConfiguredInterval, lifetime)
 {
     protected override Task PublishQuotesAsync(CancellationToken ct)
     {

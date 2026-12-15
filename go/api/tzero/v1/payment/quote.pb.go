@@ -203,7 +203,7 @@ type GetQuotesRequest_Amount struct {
 	// * Amount to pay out, in currency. At most 2 decimal places and 14 integer digits; trailing zeros
 	// are allowed; otherwise InvalidArgument.
 	PayOutAmount *common.Decimal `protobuf:"bytes,20,opt,name=pay_out_amount,json=payOutAmount,proto3" json:"pay_out_amount,omitempty"`
-	// * Attribute values the rates are adjusted for, each over the value agreed for the caller.
+	// * Attribute values the rates are adjusted for.
 	Attributes    *PaymentAttributes `protobuf:"bytes,30,opt,name=attributes,proto3" json:"attributes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

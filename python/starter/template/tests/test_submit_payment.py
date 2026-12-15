@@ -5,19 +5,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-import sys
 import uuid
-from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from provider.submit_payment import submit_payment  # noqa: E402
-from t0_provider_sdk.api.ivms101.v1.ivms.enum_pb2 import NATURAL_PERSON_NAME_TYPE_CODE_LEGL  # noqa: E402
-from t0_provider_sdk.api.tzero.v1.common.common_pb2 import Decimal  # noqa: E402
-from t0_provider_sdk.api.tzero.v1.payment.network_pb2 import (  # noqa: E402
+from provider.submit_payment import submit_payment
+from t0_provider_sdk.api.ivms101.v1.ivms.enum_pb2 import NATURAL_PERSON_NAME_TYPE_CODE_LEGL
+from t0_provider_sdk.api.tzero.v1.common.common_pb2 import Decimal
+from t0_provider_sdk.api.tzero.v1.payment.network_pb2 import (
     CreatePaymentRequest,
     CreatePaymentResponse,
 )

@@ -80,8 +80,8 @@ const (
 	// or no named cause holds for every such quote.
 	QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_UNSPECIFIED QuoteNotFoundCause = 0
 	// An attribute value of the payment is refused by every Payout Provider with a quote available to the Payout
-	// Requester for the currency and payment method; with quote_id, by the quote's Payout Provider. The value is one
-	// in attributes or one agreed for the Payout Requester. Check attributes; when they are correct, contact t-0.
+	// Requester for the currency and payment method; with quote_id, by the quote's Payout Provider. Check
+	// attributes; when they are correct, contact t-0.
 	QuoteNotFoundCause_QUOTE_NOT_FOUND_CAUSE_ATTRIBUTE_VALUE_NOT_ACCEPTED QuoteNotFoundCause = 10
 	// The amount is above the maximum of every quote available to the Payout Requester for the currency and
 	// payment method. Retry with a smaller amount.
@@ -424,9 +424,9 @@ func (*UpdateQuoteResponse) Descriptor() ([]byte, []int) {
 }
 
 // *
-// Attributes of a payment. An attribute left unset takes the value agreed for the Payout Requester,
-// else each Payout Provider's own. The Payout Requester confirms that each value it sends, and each value
-// agreed for it, is correct; the Payout Provider checks it against the payment data and can reject the pay-out.
+// Attributes of a payment. An attribute left unset takes each Payout Provider's default. The Payout Requester
+// confirms that each value it sends is correct; the Payout Provider checks it against the payment data and can
+// reject the pay-out.
 type PaymentAttributes struct {
 	state             protoimpl.MessageState    `protogen:"open.v1"`
 	FlowType          *common.FlowType          `protobuf:"varint,10,opt,name=flow_type,json=flowType,proto3,enum=tzero.v1.common.FlowType,oneof" json:"flow_type,omitempty"`

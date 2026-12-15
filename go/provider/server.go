@@ -11,10 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/net/http/httpguts"
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
-
 	"github.com/t-0-network/provider-sdk/go/internal/contract"
 )
 
@@ -47,7 +43,6 @@ type serverOptions struct {
 	readHeaderTimeout time.Duration
 	tlsConfig         *tls.Config
 	shutdownTimeout   time.Duration // applies only to started server
-	http2Config       *http2.Server
 }
 
 // WithAddr sets the server's address to listen on (host:port format)
@@ -117,15 +112,6 @@ func WithShutdownTimeout(timeout time.Duration) ServerOption {
 	}
 }
 
-// WithHTTP2Config sets custom HTTP/2 server configuration
-func WithHTTP2Config(config *http2.Server) ServerOption {
-	return func(opts *serverOptions) {
-		if config != nil {
-			opts.http2Config = config
-		}
-	}
-}
-
 var defaultServerOptions = serverOptions{
 	addr:              DefaultAddr,
 	readTimeout:       DefaultReadTimeout,
@@ -133,7 +119,6 @@ var defaultServerOptions = serverOptions{
 	readHeaderTimeout: DefaultReadHeaderTimeout,
 	tlsConfig:         nil,
 	shutdownTimeout:   DefaultShutdownTimeout,
-	http2Config:       &http2.Server{},
 }
 
 // ServerShutdownFn is a function that gracefully shuts down the server.
@@ -289,40 +274,20 @@ func createServer(handler http.Handler, options []ServerOption) (*http.Server, *
 		opt(&opts)
 	}
 
-	server := &http.Server{
+	// HTTP/1.1 and HTTP/2 on one port. HTTP/2 without TLS is for clients that start
+	// with it (prior knowledge), as gRPC clients do; net/http has no h2c upgrade.
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetHTTP2(true)
+	protocols.SetUnencryptedHTTP2(true)
+
+	return &http.Server{
 		Addr:              opts.addr,
+		Handler:           handler,
 		ReadTimeout:       opts.readTimeout,
 		ReadHeaderTimeout: opts.readHeaderTimeout,
 		WriteTimeout:      opts.writeTimeout,
 		TLSConfig:         opts.tlsConfig,
-	}
-
-	// An h2c connection gets the idle timeout of an HTTP/1.1 one, as
-	// http2.ConfigureServer gives a TLS one: IdleTimeout, else ReadTimeout. x/net's
-	// h2c leaves it at none. A copy, so that neither the default nor the
-	// caller's configuration changes.
-	http2Config := *opts.http2Config
-	if http2Config.IdleTimeout == 0 {
-		http2Config.IdleTimeout = server.IdleTimeout
-		if http2Config.IdleTimeout == 0 {
-			http2Config.IdleTimeout = server.ReadTimeout
-		}
-	}
-	server.Handler = withoutH2CUpgrade(h2c.NewHandler(handler, &http2Config))
-	return server, &opts
-}
-
-// withoutH2CUpgrade serves an HTTP/1.1 request that asks to upgrade to h2c as
-// the HTTP/1.1 request it is, by dropping its Upgrade header. x/net's h2c reads
-// the whole body of an upgrade request into memory before any handler runs, so
-// no body limit could apply to it. HTTP/2 without TLS is still served to a client
-// that starts with it (prior knowledge), as gRPC clients do.
-func withoutH2CUpgrade(handler http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if httpguts.HeaderValuesContainsToken(r.Header["Upgrade"], "h2c") {
-			r.Header.Del("Upgrade")
-			r.Header.Del("Http2-Settings")
-		}
-		handler.ServeHTTP(w, r)
-	})
+		Protocols:         protocols,
+	}, &opts
 }

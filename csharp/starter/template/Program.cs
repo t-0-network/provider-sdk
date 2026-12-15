@@ -22,9 +22,6 @@ try
     server.Services.AddSingleton(NetworkClient.Create(
         clientOptions, signer, invoker => new PaymentIntentService.PaymentIntentServiceClient(invoker)));
     server.MapService<MyProvider.Services.PaymentHandler>();
-    // Prints the listening line. QuotePublisher waits for it before its first publish.
-    MyProvider.Listening.Port = config.Port;
-    server.AddHostedService<MyProvider.Listening>();
     server.AddHostedService<MyProvider.Services.QuotePublisher>();
 
     // TODO: Step 1.4 Verify that quotes for target currency are successfully received
@@ -54,7 +51,17 @@ try
     // TODO: Step 3B.2 Create a payment intent for a real end-user when they want to pay
     // (see Services/CreatePaymentIntent.cs)
 
-    await server.RunAsync();
+    using var host = await server.StartAsync();
+    Console.WriteLine($"Step 1.1: Provider server initialized on port {config.Port}");
+
+    try
+    {
+        await host.WaitForShutdownAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Provider failed to shut down: {ex.Message}");
+    }
 }
 catch (MyProvider.ConfigException ex)
 {
@@ -64,12 +71,7 @@ catch (MyProvider.ConfigException ex)
 }
 catch (OperationCanceledException)
 {
-    // SIGINT/SIGTERM: the host already drained.
-}
-catch (Exception ex) when (MyProvider.Listening.Started.IsCompleted)
-{
-    // The server ran, so this failure came while it stopped.
-    Console.Error.WriteLine($"Provider failed to shut down: {ex.Message}");
+    // SIGINT/SIGTERM while the server was starting.
 }
 catch (Exception ex)
 {

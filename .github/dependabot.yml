@@ -108,6 +108,7 @@ updates:
     directories:
       - "/csharp"
       - "/csharp/starter/template"
+      - "/csharp/starter/template/tests"
     multi-ecosystem-group: "ci-batch"
     patterns: ["*"]
     cooldown:

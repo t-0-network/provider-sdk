@@ -76,7 +76,7 @@ The build and test commands for each area are in [CONTRIBUTING.md](../CONTRIBUTI
 | Node | `node/sdk/package.json`, `node/starter/template/package.json` | `npm ls <pkg>` | `npm install <pkg>@x.y.z` |
 | Python | `python/pyproject.toml`, `python/sdk/pyproject.toml`, `python/starter/template/pyproject.toml` | `uv pip show <pkg>` or `uv tree` | edit `pyproject.toml`, then `uv sync --all-packages` |
 | Java | `java/build.gradle.kts`, `java/settings.gradle.kts`, `java/sdk/build.gradle.kts`, `java/starter/template/build.gradle.kts`, `java/gradle/wrapper/gradle-wrapper.properties`, `java/starter/template/gradle/wrapper/gradle-wrapper.properties` | `./gradlew :sdk:dependencyInsight --dependency <pkg>` | edit `build.gradle.kts`, then `./gradlew build` |
-| C# | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`, `csharp/sdk/T0.ProviderSdk.Tests/T0.ProviderSdk.Tests.csproj`, `csharp/starter/template/my-provider.csproj` | `dotnet list package` | `dotnet add package <pkg> -v x.y.z` |
+| C# | `csharp/sdk/T0.ProviderSdk/T0.ProviderSdk.csproj`, `csharp/sdk/T0.ProviderSdk.Tests/T0.ProviderSdk.Tests.csproj`, `csharp/starter/template/my-provider.csproj`, `csharp/starter/template/tests/my-provider.Tests.csproj` | `dotnet list package` | `dotnet add package <pkg> -v x.y.z` |
 
 ## Never
 

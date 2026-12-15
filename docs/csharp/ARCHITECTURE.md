@@ -47,7 +47,7 @@ The middleware runs before gRPC deserialization. If signature verification fails
 Uses a two-phase build pattern because ASP.NET Core requires service registration before `Build()`:
 
 1. **Configuration phase**: Constructor + `Services` / `MapService<THandler>()` / `AddHostedService()` register services on `WebApplicationBuilder`. `MapService` takes the handler of any generated service and reports the service in health
-2. **Run phase**: `RunAsync()` calls `Build()`, wires middleware, maps endpoints, and starts the server
+2. **Run phase**: `RunAsync()` calls `Build()`, wires middleware, maps endpoints, starts the server and waits until it stops. `StartAsync()` does the same but returns the running host once the address is bound
 
 ### Pluggable Crypto
 

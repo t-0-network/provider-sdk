@@ -30,6 +30,17 @@ subprojects {
     }
 }
 
+// The starter template depends on the published SDK, as a generated project does. Here it is built
+// against the SDK in this tree.
+project(":starter-template") {
+    configurations.all {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("com.github.t-0-network:provider-sdk")).using(project(":sdk"))
+            substitute(module("network.t-0:provider-sdk-java")).using(project(":sdk"))
+        }
+    }
+}
+
 nmcpAggregation {
     centralPortal {
         username = providers.environmentVariable("MAVEN_CENTRAL_USERNAME")

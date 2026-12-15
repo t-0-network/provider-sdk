@@ -33,8 +33,6 @@ def _rpc_method_from_ctx(ctx: Any) -> str:
     """The RPC method as ``<service>/<method>`` (e.g. tzero.v1.payment.ProviderService/PayOut), from
     the MethodInfo of a RequestContext."""
     method = getattr(ctx, "method", None)
-    if isinstance(method, str):
-        return method
     service_name, name = getattr(method, "service_name", ""), getattr(method, "name", "")
     return f"{service_name}/{name}" if service_name and name else ""
 

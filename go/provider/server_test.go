@@ -107,7 +107,7 @@ func serveForTest(t *testing.T, handler http.Handler, opts ...ServerOption) stri
 // still served.
 func TestServer_H2CUpgradeServedAsHTTP1(t *testing.T) {
 	addr := serveForTest(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = fmt.Fprintf(w, "%s upgrade=%q", r.Proto, r.Header.Get("Upgrade"))
+		_, _ = fmt.Fprint(w, r.Proto)
 	}))
 
 	req, err := http.NewRequest(http.MethodPost, "http://"+addr+"/", strings.NewReader("body"))
@@ -121,20 +121,17 @@ func TestServer_H2CUpgradeServedAsHTTP1(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
-	require.Equal(t, `HTTP/1.1 upgrade=""`, string(body))
+	require.Equal(t, "HTTP/1.1", string(body))
 
-	h2c := &http.Client{Transport: &http2.Transport{
-		AllowHTTP: true,
-		DialTLSContext: func(ctx context.Context, network, addr string, _ *tls.Config) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, network, addr)
-		},
-	}}
+	transport := &http.Transport{Protocols: new(http.Protocols)}
+	transport.Protocols.SetUnencryptedHTTP2(true)
+	h2c := &http.Client{Transport: transport}
 	resp, err = h2c.Post("http://"+addr+"/", "text/plain", strings.NewReader("body"))
 	require.NoError(t, err)
 	defer func() { _ = resp.Body.Close() }()
 	body, err = io.ReadAll(resp.Body)
 	require.NoError(t, err)
-	require.Equal(t, `HTTP/2.0 upgrade=""`, string(body))
+	require.Equal(t, "HTTP/2.0", string(body))
 }
 
 // An idle h2c connection is closed after the read timeout, as an HTTP/1.1 one is.
@@ -170,16 +167,6 @@ func TestServer_H2CIdleTimeout(t *testing.T) {
 	}
 	require.True(t, goAway, "the server closes an idle connection with GOAWAY")
 	require.Less(t, time.Since(start), 5*time.Second)
-}
-
-// The h2c idle timeout is set on a copy: neither the default HTTP/2
-// configuration nor the caller's changes.
-func TestCreateServer_HTTP2ConfigNotChanged(t *testing.T) {
-	custom := &http2.Server{MaxConcurrentStreams: 7}
-	createServer(http.NotFoundHandler(), []ServerOption{WithHTTP2Config(custom)})
-	createServer(http.NotFoundHandler(), nil)
-	require.Equal(t, time.Duration(0), custom.IdleTimeout)
-	require.Equal(t, time.Duration(0), defaultServerOptions.http2Config.IdleTimeout)
 }
 
 func TestStartServer_PortAlreadyInUse(t *testing.T) {
@@ -231,9 +218,6 @@ func TestStartServer_ShutdownTimeout(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.NotNil(t, shutdownFn)
-
-	// Give the server a moment to start
-	time.Sleep(100 * time.Millisecond)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -431,23 +415,6 @@ func TestWithShutdownTimeoutValidation(t *testing.T) {
 	}
 }
 
-func TestWithHTTP2Config(t *testing.T) {
-	customConfig := &http2.Server{
-		MaxConcurrentStreams: 100,
-		IdleTimeout:          30 * time.Second,
-	}
-
-	opts := defaultServerOptions
-	WithHTTP2Config(customConfig)(&opts)
-
-	assert.Equal(t, customConfig, opts.http2Config)
-
-	// Test nil config doesn't override
-	originalConfig := opts.http2Config
-	WithHTTP2Config(nil)(&opts)
-	assert.Equal(t, originalConfig, opts.http2Config)
-}
-
 func TestNewServerNilHandler(t *testing.T) {
 	assert.PanicsWithValue(t, "service must not be null", func() {
 		NewServer(nil)
@@ -456,7 +423,6 @@ func TestNewServerNilHandler(t *testing.T) {
 
 func TestNewServerWithCustomOptions(t *testing.T) {
 	customTLS := &tls.Config{InsecureSkipVerify: true}
-	customHTTP2 := &http2.Server{MaxConcurrentStreams: 50}
 
 	server := NewServer(okHandler,
 		WithAddr(":9090"),
@@ -464,7 +430,6 @@ func TestNewServerWithCustomOptions(t *testing.T) {
 		WithWriteTimeout(25*time.Second),
 		WithReadHeaderTimeout(5*time.Second),
 		WithTLSConfig(customTLS),
-		WithHTTP2Config(customHTTP2),
 	)
 
 	assert.Equal(t, ":9090", server.Addr)
@@ -542,7 +507,6 @@ func TestStartServerMultipleShutdownCallsSafeAndIdempotent(t *testing.T) {
 }
 
 func TestCreateServerHelperFunction(t *testing.T) {
-	customHTTP2 := &http2.Server{MaxConcurrentStreams: 200}
 	tlsConfig := &tls.Config{InsecureSkipVerify: true}
 
 	// Use ServerOption functions instead of direct struct
@@ -553,7 +517,6 @@ func TestCreateServerHelperFunction(t *testing.T) {
 		WithReadHeaderTimeout(3 * time.Second),
 		WithTLSConfig(tlsConfig),
 		WithShutdownTimeout(10 * time.Second),
-		WithHTTP2Config(customHTTP2),
 	}
 
 	server, opts := createServer(okHandler, options)
@@ -572,7 +535,6 @@ func TestCreateServerHelperFunction(t *testing.T) {
 	assert.Equal(t, 3*time.Second, opts.readHeaderTimeout)
 	assert.Equal(t, tlsConfig, opts.tlsConfig)
 	assert.Equal(t, 10*time.Second, opts.shutdownTimeout)
-	assert.Equal(t, customHTTP2, opts.http2Config)
 }
 
 func TestDefaultServerOptionsIntegrity(t *testing.T) {
@@ -584,58 +546,6 @@ func TestDefaultServerOptionsIntegrity(t *testing.T) {
 	assert.Greater(t, opts.writeTimeout, time.Duration(0))
 	assert.Greater(t, opts.readHeaderTimeout, time.Duration(0))
 	assert.Greater(t, opts.shutdownTimeout, time.Duration(0))
-	assert.NotNil(t, opts.http2Config)
-}
-
-// The HTTP/2 configuration from WithHTTP2Config reaches the h2c handler: the server
-// advertises its MaxConcurrentStreams in its first SETTINGS frame.
-func TestServer_H2CUsesHTTP2Config(t *testing.T) {
-	addr := serveForTest(t, http.NotFoundHandler(), WithHTTP2Config(&http2.Server{MaxConcurrentStreams: 7}))
-
-	conn, err := net.Dial("tcp", addr)
-	require.NoError(t, err)
-	defer func() { _ = conn.Close() }()
-	require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
-	_, err = conn.Write([]byte(http2.ClientPreface))
-	require.NoError(t, err)
-	framer := http2.NewFramer(conn, conn)
-	require.NoError(t, framer.WriteSettings())
-
-	for {
-		frame, err := framer.ReadFrame()
-		require.NoError(t, err)
-		settings, ok := frame.(*http2.SettingsFrame)
-		if !ok || settings.IsAck() {
-			continue
-		}
-		value, found := settings.Value(http2.SettingMaxConcurrentStreams)
-		require.True(t, found, "the server advertises SETTINGS_MAX_CONCURRENT_STREAMS")
-		require.Equal(t, uint32(7), value)
-		return
-	}
-}
-
-// An Upgrade header that lists h2c among other tokens, in any case, is dropped too.
-func TestServer_H2CUpgradeTokenInList(t *testing.T) {
-	addr := serveForTest(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = fmt.Fprintf(w, "%s upgrade=%q", r.Proto, r.Header.Get("Upgrade"))
-	}))
-
-	for _, upgrade := range []string{"websocket, h2c", "H2C"} {
-		t.Run(upgrade, func(t *testing.T) {
-			req, err := http.NewRequest(http.MethodPost, "http://"+addr+"/", strings.NewReader("body"))
-			require.NoError(t, err)
-			req.Header.Set("Connection", "Upgrade, HTTP2-Settings")
-			req.Header.Set("Upgrade", upgrade)
-			req.Header.Set("HTTP2-Settings", "AAMAAABkAARAAAAAAAIAAAAA")
-			resp, err := http.DefaultClient.Do(req)
-			require.NoError(t, err)
-			defer func() { _ = resp.Body.Close() }()
-			body, err := io.ReadAll(resp.Body)
-			require.NoError(t, err)
-			require.Equal(t, `HTTP/1.1 upgrade=""`, string(body))
-		})
-	}
 }
 
 // Benchmark the server creation to ensure no performance regression

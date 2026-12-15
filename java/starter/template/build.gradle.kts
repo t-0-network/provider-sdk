@@ -9,9 +9,6 @@ version = "1.0.0-SNAPSHOT"
 // SDK Repository: "jitpack" (default) or "maven-central"
 val sdkRepository = "jitpack"
 
-// Check if running as part of the parent multi-project build
-val isSubproject = rootProject.name == "provider-sdk-java" || rootProject.name == "java"
-
 repositories {
     mavenCentral()
     if (sdkRepository == "jitpack") {
@@ -21,18 +18,13 @@ repositories {
 
 dependencies {
     // T-0 Network SDK
-    if (isSubproject) {
-        // Use local project when building as part of parent
-        implementation(project(":sdk"))
-    } else {
-        // Use Maven Central / JitPack when running standalone
-        val sdkDependency = if (sdkRepository == "jitpack") {
+    implementation(
+        if (sdkRepository == "jitpack") {
             "com.github.t-0-network:provider-sdk:+"
         } else {
             "network.t-0:provider-sdk-java:+"
         }
-        implementation(sdkDependency)
-    }
+    )
 
     // dotenv for loading .env files
     implementation("io.github.cdimascio:dotenv-java:3.2.0")
@@ -41,9 +33,6 @@ dependencies {
     // so grpc-java's java.util.logging records follow the io.grpc level.
     implementation("ch.qos.logback:logback-classic:1.6.8")
     implementation("org.slf4j:jul-to-slf4j:2.0.20")
-
-    // javax.annotation for generated code
-    compileOnly("javax.annotation:javax.annotation-api:1.3.2")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

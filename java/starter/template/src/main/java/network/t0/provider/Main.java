@@ -15,16 +15,13 @@ import network.t0.sdk.provider.ProviderServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
-import sun.misc.Signal;
 
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Main entry point for the T-0 Network Provider.
@@ -35,8 +32,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
-
-    private static final AtomicBoolean DRAINING = new AtomicBoolean();
 
     public static void main(String[] args) {
         // grpc-java logs through java.util.logging. The bridge is what makes the
@@ -78,8 +73,9 @@ public class Main {
         // TODO: Step 1.3 Replace publishQuotes with your own quote publishing logic
 
         ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
-        // A shutdown hook cannot change 130 or 143. INT and TERM call close() and exit 0.
-        installSignals(server, scheduler, networkClient, paymentIntentClient);
+        // Runs on SIGINT and SIGTERM. The JVM then exits with 130 or 143, its codes for these signals.
+        Runtime.getRuntime().addShutdownHook(new Thread(
+                () -> shutDown(server, scheduler, networkClient, paymentIntentClient)));
 
         scheduler.scheduleAtFixedRate(
                 () -> PublishQuotes.publish(networkClient.stub(), config.quotePublishingIntervalMs()),
@@ -111,8 +107,7 @@ public class Main {
         // TODO: Step 2.5 Ask t-0 team to submit a payment to test your payOut endpoint
         // TODO: Step 2.6 (optional) Complete manual AML checks if your payOut returns manual_aml_check (see CompleteManualAmlCheck.java)
 
-        // The signal handler exits the process. Park here so main does not return first.
-        new CountDownLatch(1).await();
+        server.awaitTermination();
     }
 
     private static ProviderServer startProviderServer(
@@ -139,25 +134,11 @@ public class Main {
         return server;
     }
 
-    private static void installSignals(
+    private static void shutDown(
             ProviderServer server,
             ScheduledExecutorService scheduler,
             BlockingNetworkClient<NetworkServiceGrpc.NetworkServiceBlockingStub> networkClient,
             BlockingNetworkClient<PaymentIntentServiceGrpc.PaymentIntentServiceBlockingStub> paymentIntentClient) {
-        sun.misc.SignalHandler handler = signal ->
-                drainAndExit(server, scheduler, networkClient, paymentIntentClient);
-        Signal.handle(new Signal("INT"), handler);
-        Signal.handle(new Signal("TERM"), handler);
-    }
-
-    private static void drainAndExit(
-            ProviderServer server,
-            ScheduledExecutorService scheduler,
-            BlockingNetworkClient<NetworkServiceGrpc.NetworkServiceBlockingStub> networkClient,
-            BlockingNetworkClient<PaymentIntentServiceGrpc.PaymentIntentServiceBlockingStub> paymentIntentClient) {
-        if (!DRAINING.compareAndSet(false, true)) {
-            return;
-        }
         try {
             scheduler.shutdown();
             // close() is the shutdown the server already owns: 5s graceful, then shutdownNow.
@@ -167,7 +148,6 @@ public class Main {
         } catch (Exception e) {
             System.err.println("Provider failed to shut down: " + causeText(e));
         }
-        System.exit(0);
     }
 
     static void writeConfigError(EnvConfig.ConfigurationException error, PrintStream err) {
