@@ -115,7 +115,8 @@ If you only play one role, remove the other role's handler registration from `cr
 ## Available Commands
 
 ```bash
-uv sync                                   # Install / update dependencies
+uv sync                                   # Install dependencies, at the versions in uv.lock
+uv sync --upgrade-package t0-provider-sdk # Upgrade the SDK
 uv run python -m provider.main            # Run the ASGI server (uvicorn)
 uv run pytest                             # Run tests
 uvx ruff check .                          # Lint (ruff is not a project dependency)

@@ -179,7 +179,7 @@ If omitted, the SDK logs to **stderr** as a single JSON line per event (same def
 **Important constraints for standalone integrations:**
 
 - **Raw body bytes only.** Pass the exact wire bytes — no body parsers, no auto-decompression, never re-serialized protobuf. Protobuf encoding is not canonical; re-encoding produces different bytes and breaks verification.
-- **Health endpoint.** The T-0 Network probes `/grpc.health.v1.Health/Check` on every endpoint. The probe is signed. Standalone integrations must route this path and return a valid health response. See [`docs/HEALTH_SERVICE.md`](../../docs/HEALTH_SERVICE.md) for the wire contract.
+- **Health endpoint.** The T-0 Network probes `/grpc.health.v1.Health/Check` on every endpoint. The probe is signed. No SDK server answers it here, so your application must route this path and return a valid health response: [wire contract](../../docs/HEALTH_SERVICE.md#wire-contract).
 - **`DecodeRequestFailure` is an open union.** New error shapes may be added without a major version bump. Handle unknown failures as generic errors.
 
 <details>

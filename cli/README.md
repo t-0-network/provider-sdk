@@ -22,7 +22,14 @@ Or scaffold directly without installing -- downloads, runs, cleans up:
 curl -fsSL https://github.com/t-0-network/provider-sdk/releases/latest/download/start.sh | sh -s -- --lang=go my-provider
 ```
 
-Without arguments, the script installs `t0-init` permanently and prints the verification command.
+Both installers take the latest release. For another one, download the file for your platform from that release and make it executable:
+
+```bash
+curl -fsSL -o t0-init https://github.com/t-0-network/provider-sdk/releases/download/v<X.Y.Z>/t0-init-<os>-<arch>
+chmod +x t0-init
+```
+
+`<os>` is `linux`, `darwin` or `windows`, and `<arch>` is `amd64` or `arm64`. The Windows files end in `.exe`.
 
 ## Create a project
 
@@ -67,4 +74,4 @@ It prints `Private key: 0x...` and `Public key:  0x04...`. Put the private key i
 
 ## Maintainer notes
 
-The sync to other product repositories, the embedded templates, the tests, CI and adding a language: [`docs/CLI.md`](../docs/CLI.md).
+The templates, the sync to other product repositories and adding a language: [`docs/CLI.md`](../docs/CLI.md).

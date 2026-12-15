@@ -1,0 +1,28 @@
+name: CI / Docs
+
+# No path filter: renaming a file or a test vector anywhere can leave a dead reference in the docs.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Check references
+        run: python3 scripts/check-docs.py

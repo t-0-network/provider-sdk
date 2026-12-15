@@ -57,7 +57,7 @@ Audit every signing-path library an update moves, whether it arrives in the week
    - Pin the new tests to `cross_test/test_vectors.json` where you can.
 4. **Run all tests on the current version, with the new tests.** They must pass, which shows that they describe the current behaviour.
 5. **Update the library.** Update the lock file, and rebuild from clean.
-6. **Run all tests again.** The vector tests must pass unchanged, which shows that signatures are still byte-identical. CI runs these tests on the pull request too. They are listed in [CROSS_LANGUAGE_TESTING.md](CROSS_LANGUAGE_TESTING.md#test-vectors).
+6. **Run all tests again.** The vector tests must pass unchanged, which shows that signatures are still byte-identical. CI runs these tests on the pull request too. `git grep -l test_vectors` lists them ([cross_test/README.md](../cross_test/README.md#test-vectors)).
 7. **Write it up.** For a library updated on its own, open a pull request titled `chore(deps): bump <pkg> to <ver>`. For one in the weekly batch, add the same sections to the batch pull request's description or a comment on it. The sections, in order:
    - Summary;
    - Supersedes (`#N` of a Dependabot pull request it replaces, if any);

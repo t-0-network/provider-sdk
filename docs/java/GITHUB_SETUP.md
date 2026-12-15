@@ -113,6 +113,7 @@ The release workflow uses a GitHub App to bypass branch protection rules and tri
    - **Repository permissions**:
      - Contents: Read & Write
      - Metadata: Read-only
+     - Pull requests: Read & Write (`cli_sync.yaml` opens them)
    - **No organization permissions needed**
 
 4. Create the app and note the **Client ID** (shown on the app's settings page)

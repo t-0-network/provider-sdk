@@ -174,7 +174,7 @@ async function withServer(
   }
 }
 
-// The Node-only helpers give the server's answers (DECISIONS §8): an application that verifies with
+// The Node-only helpers give the server's answers (an approved exception in docs/CROSS_SDK_RULES.md): an application that verifies with
 // createRequestVerifier and rejects with rejectRequest, and one that decodes with createRequestDecoder.
 describe('shared server cases through the request helpers', { skip: goAvailable ? undefined : `Go helper not found at ${GO_HELPER}` }, () => {
   it('createRequestVerifier and rejectRequest', async () => {

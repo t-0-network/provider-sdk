@@ -24,6 +24,20 @@ To use the SDK directly, add the NuGet package:
 dotnet add package T0.ProviderSdk
 ```
 
+## Server
+
+Register the clients, handlers and hosted services first, then start the server:
+
+```csharp
+var server = new T0ProviderServer(config, signer); // config is a T0Config, signer a Signer
+server.Services.AddSingleton(client);              // handlers take it in their constructors
+server.MapService<PaymentHandler>();               // the handler of any generated service
+server.AddHostedService<QuotePublisher>();
+await server.RunAsync();
+```
+
+`RunAsync` serves until the process is stopped. `StartAsync` returns the running host once the address is bound, for code that must run after that. The server verifies every request and answers the health check itself. A complete server: [`Program.cs` of the starter](starter/template/Program.cs).
+
 ## Streaming and timeouts
 
 ```csharp
@@ -44,6 +58,8 @@ await client.UpdateQuoteAsync(request, deadline: DateTime.UtcNow.AddMinutes(1));
 
 A call gets the timeout its method has in the proto (the `tzero.v1.common.timeout` option). The network answers within that time, so `Timeout` does not shorten or lengthen it. A method without the option gets the client's timeout: `Timeout` for a unary call, `StreamTimeout` for a stream. A deadline on the call replaces both, shorter or longer.
 
+A client or server stream is signed over its first message and sent as soon as that message is written; bidirectional streams are refused. A timeout must be greater than zero and at most 2147483647 ms (`NetworkClientOptions.MaxTimeout`). The streaming rules shared by all SDKs: [`docs/STREAMING.md`](../docs/STREAMING.md).
+
 ## Custom signer
 
 A client signs each request with a `SignFn`: it takes the 32-byte digest and returns the signature
@@ -63,11 +79,11 @@ The client checks the output before it sends anything. A signature that is not 6
 public key that is not 65 bytes uncompressed, or an exception from the signer fails the call with
 Internal `signing the request failed: <message>`.
 
+A test can pass a lambda too, so it needs no key.
+
 `ISigner` is obsolete but still works: `Signer` implements it, the
 server registers its signer as it, and every client factory and `SigningDelegatingHandler` take one
 through obsolete overloads that sign with the same checks. New code passes a `SignFn` or a `Signer`.
-
-A client or server stream is signed over its first message and sent as soon as that message is written; bidirectional streams are refused. A timeout must be greater than zero and at most 2147483647 ms (`NetworkClientOptions.MaxTimeout`). The streaming rules shared by all SDKs: [`docs/STREAMING.md`](../docs/STREAMING.md).
 
 ## KYC files
 

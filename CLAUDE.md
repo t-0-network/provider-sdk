@@ -19,40 +19,24 @@ The five starter templates follow the same steps, not the same bytes:
 
 Inside those steps each starter uses its platform's standard parser and library behavior. Do not add code that makes parsing, messages or edge cases identical across languages. Add a check only where the platform default causes a real failure, for example Node `PORT=abc` listening on a Unix socket, or `PORT=0` binding a random port. Write the least code that keeps the steps. The READMEs describe the shared steps and defaults, not per-language parsing. A change to these steps is made in all five starters in the same PR. A difference in parsing or wording between starters is not a defect.
 
-## Repository Layout
+## Docs
 
-```
-proto/              Shared protobuf definitions (source of truth)
-cli/                Unified starter CLI (Go, cross-compiled static binary)
-go/                 Go SDK + starter template
-node/sdk/           TypeScript SDK (@t-0/provider-sdk)
-node/starter/       TypeScript starter template
-python/sdk/         Python SDK (t0-provider-sdk)
-python/starter/     Python starter template
-java/sdk/           Java SDK (network.t-0:provider-sdk-java)
-java/starter/       Java starter template
-csharp/             C# SDK + starter template
-cross_test/         Cross-language test vectors + shared Go helper
-scripts/            buf-generate.sh: generates the Node, Python and C# protobuf code
-.githooks/          Runs scripts/buf-generate.sh after checkout, pull and rebase
-.github/workflows/  CI, Release, Publish workflows
-```
+- **A doc says what the code cannot show:** the reason for a rule, the contract with the network, an approved difference between SDKs, a procedure with its order and its risks, and what a client needs before opening the code (install, first call, settings, what to do on an error).
+- **What the code, the types, a config file or `--help` shows is not written a second time.** No tables of classes, files or dependencies, no error texts, no walk through a function. Link to the file.
+- **Each rule has one home,** and every other place links to it: the rules of all SDKs in [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md); how one SDK is built, and its traps, in its `<language>/CLAUDE.md`; usage in its README; processes in the other pages of `docs/`.
+- **No history,** except what a client needs in order to upgrade.
+- **The change that makes a doc wrong also fixes it.** When you change behavior, a name, a file or a command, `git grep` the Markdown files for it, and fix or delete the statement in the same PR. When a doc and the code disagree, the shared rules and vectors decide which of them is wrong.
+- **Prefer a test to a sentence.** `scripts/check-docs.py` runs in CI and finds dead links, file paths, rule numbers and vector names. It cannot tell whether a sentence is true.
 
 ## Versioning
 
-All SDKs share a unified version managed via git tags (`vX.Y.Z`). The version lives in three categories of files (package-level, starter-template pin, runtime constant) across five ecosystems. **Whenever you add a new version site, also update [`release.yaml`](.github/workflows/release.yaml) (bump + validate) and [`publish.yaml`](.github/workflows/publish.yaml) (per-job tag-vs-version assertion) — otherwise the tag will silently drift.** Full file-by-file breakdown: [`docs/VERSIONING.md`](docs/VERSIONING.md). End-to-end CI flow: [`docs/RELEASE_AND_PUBLISH.md`](docs/RELEASE_AND_PUBLISH.md). Go requires one additional module tag: `go/vX.Y.Z`.
-
-## Workflows
-
-- **release.yaml** — Triggered manually. Bumps version, creates tags + GitHub Release.
-- **publish.yaml** — Triggered by tag push. Publishes to npm, PyPI, Maven Central and NuGet, pushes the `go/vX.Y.Z` module tag, and uploads the t0-init binaries to the GitHub Release.
-- **generate-clients.yaml** — Runs on the proto sync pull requests from the backend. Regenerates `go/api/` from the protos and commits it to that pull request.
+All SDKs share a unified version managed via git tags (`vX.Y.Z`). The version lives in three categories of files (package-level, starter-template pin, runtime constant) across five ecosystems. **Whenever you add a new version site, also update [`release.yaml`](.github/workflows/release.yaml) (bump + validate) and [`publish.yaml`](.github/workflows/publish.yaml) (per-job tag-vs-version assertion) — otherwise the tag will silently drift.** The files: [`docs/VERSIONING.md`](docs/VERSIONING.md). The release flow: [`docs/RELEASE_AND_PUBLISH.md`](docs/RELEASE_AND_PUBLISH.md).
 
 ## Starter Templates
 
 All starter templates are buildable standalone projects using `my-provider` as the literal project name (and `MyProvider` as PascalCase). The unified CLI (`cli/`) replaces these literals with the actual project name during scaffolding. Go's module path is read from `go.mod.tmpl` at scaffold time and replaced with the `--module` value. Each template ships `dot-gitignore` which the scaffolder renames to `.gitignore`.
 
-`cli/` is also the scaffolder of other products: `cli_sync.yaml` copies the files listed in `.github/workflows/cli-sync-config/<product>.yaml` into each product repo as a PR, overwriting them there. `config.go` is deliberately not in that list — it is where a product describes itself (`CLIConfig`: name and `Description` for usage, languages, roles, `JavaRepositories`/`JavaSDKArtifacts` for the Java template's registry choice and version pin, `NextSteps` printed after `init`, `RunSteps` for product-specific run commands, `PostScaffold` for anything else). Flags and usage text follow that config: a product without Go gets no `--module`, without `JavaRepositories` no `--repository`, without roles no `--role`. Keep the synced files free of product specifics and everything product-shaped behind `CLIConfig`; a downstream `config.go` that stops compiling after a sync is a breaking change of that contract.
+`cli/` is also the scaffolder of other products: `cli_sync.yaml` copies the files listed in `.github/workflows/cli-sync-config/<product>.yaml` into each product repo as a PR, overwriting them there. `config.go` is deliberately not in that list — it is where a product describes itself (`CLIConfig`), and the flags and the usage text follow it. Keep the synced files free of product specifics and everything product-shaped behind `CLIConfig`; a downstream `config.go` that stops compiling after a sync is a breaking change of that contract.
 
 ## Generated code
 
@@ -64,39 +48,21 @@ Only `go/api/` is committed. The Node, Python and C# protobuf code is generated 
 
 Prerequisites and details: [CONTRIBUTING.md, "Generated code"](CONTRIBUTING.md#generated-code).
 
-## Build & Test (all languages)
+## Build, test and Definition of Done
 
-```bash
-cd go && go test ./...                            # Go
-cd node/sdk && npm ci && npm run build && npm test # Node
-cd python && uv sync --all-packages && uv run pytest -v  # Python
-cd java && ./gradlew build                        # Java
-cd csharp && dotnet test                          # C#
-```
+The commands of every language are in [CONTRIBUTING.md, "Build and test"](CONTRIBUTING.md#build-and-test).
 
-## Cross-Language Testing
+Before a change is done:
 
-Vectors, the Go helper, and the server-to-server matrix: [`docs/CROSS_LANGUAGE_TESTING.md`](docs/CROSS_LANGUAGE_TESTING.md). The shared behavior rules: [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md).
+1. Rebuild the Go helper and run its tests (`cross_test/go_helper`). The binary is not in the repository.
+2. Run the full suite of every SDK you changed, not only the cross tests: other tests read the shared vectors too. A change of shared behavior runs all five.
+3. A suite that skips because the helper is missing has not run. Do not report the skip as a pass.
 
-Build the helper before these tests (`cd cross_test/go_helper && go build -o go_helper .`). The binary is not in the repository. A suite that skips because it is missing has not run. Build the helper and run that suite. Do not report the skip as a pass.
-
-## Definition of Done
-
-A rule change follows [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md) ("How to change a rule"). Before a change is done, the cross-language tests must pass:
-
-```bash
-cd cross_test/go_helper && go build -o go_helper .   # Rebuild helper
-cd cross_test/go_helper && go vet ./... && go test ./... # Helper's verifier + Go client against it
-cd go && go vet ./... && go test -race ./...          # Go
-cd node/sdk && npm ci && npm run build && npm test    # Node (includes cross-tests)
-cd python && uv run pytest tests/cross_test/ sdk/tests/crypto/test_cross_vectors.py -v  # Python ↔ Go, vectors
-cd csharp && dotnet test --filter "FullyQualifiedName~CrossTest"  # C# ↔ Go, vectors
-cd java && ./gradlew :sdk:test --tests "*.CrossServerTests" --tests "*.ProbeTest" --tests "*.ClientProbeTest" --tests "*.CrossVectorTest" # Java ↔ Go, vectors
-```
+A rule change follows [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md). The vectors and the helper: [`cross_test/README.md`](cross_test/README.md).
 
 ## Signature Protocol
 
-Every shared rule, and the vector or test that checks it: [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md). Read that page before changing signing or verification in one SDK. Streaming: [`docs/STREAMING.md`](docs/STREAMING.md).
+Read [`docs/CROSS_SDK_RULES.md`](docs/CROSS_SDK_RULES.md) before you change signing or verification in one SDK. Streaming: [`docs/STREAMING.md`](docs/STREAMING.md).
 
 **gRPC-Web is out of scope for good.** The network never speaks it and no SDK supports it. Do not add handling, tests, vectors or docs for `application/grpc-web*`, and do not raise it in reviews or plans.
 
