@@ -120,10 +120,10 @@ The streaming rules shared by every SDK: [`docs/STREAMING.md`](../docs/STREAMING
 ```python
 from pathlib import Path
 
+from t0_provider_sdk.api.tzero.v1.manage.kyc_sharing.file_connect import KycFileServiceClient
+from t0_provider_sdk.api.tzero.v1.manage.kyc_sharing.file_pb2 import DownloadFileRequest, UploadFileRequest
 from t0_provider_sdk.kyc_sharing import download_file, upload_file
 from t0_provider_sdk.network import new_service_client
-from tzero.v1.manage.kyc_sharing.file_connect import KycFileServiceClient
-from tzero.v1.manage.kyc_sharing.file_pb2 import DownloadFileRequest, UploadFileRequest
 
 private_key = config.provider_private_key  # the network key
 KYB_URL = "https://app-api.t-0.network"

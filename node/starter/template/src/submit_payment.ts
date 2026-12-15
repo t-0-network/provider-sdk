@@ -1,18 +1,13 @@
-import {type Client, NetworkService} from "@t-0/provider-sdk";
+import {type Client, NaturalPersonNameTypeCode, NetworkService} from "@t-0/provider-sdk";
 import {decimalFromString, decimalToString} from "./lib.js";
 import {randomUUID} from "node:crypto";
-
-// ivms101.NaturalPersonNameTypeCode.NATURAL_PERSON_NAME_TYPE_CODE_LEGL (proto/ivms101/v1/ivms/enum.proto)
-// — the SDK does not export the IVMS101 types, so the demo names the wire value of the
-// legal-name enum here. Change it together with the tests if the proto enum is renumbered.
-const NATURAL_PERSON_NAME_TYPE_CODE_LEGL = 4;
 
 const legalName = (primaryIdentifier: string, secondaryIdentifier: string) => ({
   person: {
     case: "naturalPerson" as const,
     value: {
       name: {
-        nameIdentifiers: [{primaryIdentifier, secondaryIdentifier, nameIdentifierType: NATURAL_PERSON_NAME_TYPE_CODE_LEGL}],
+        nameIdentifiers: [{primaryIdentifier, secondaryIdentifier, nameIdentifierType: NaturalPersonNameTypeCode.LEGL}],
       },
     },
   },

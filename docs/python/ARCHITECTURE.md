@@ -126,4 +126,4 @@ client = new_service_client(private_key, NetworkServiceClient, base_url=DEFAULT_
 
 `scripts/buf-generate.sh` generates the code in `sdk/src/t0_provider_sdk/api/` from the root `proto/` and `buf.gen.yaml`. Git ignores it, and the wheel and sdist include it, so installing the SDK doesn't need `buf`. See [CONTRIBUTING.md, "Generated code"](../../CONTRIBUTING.md#generated-code).
 
-The generated code imports its own modules by absolute paths, such as `from tzero.v1.payment import provider_pb2`. So the SDK's `__init__.py` adds `api/` to `sys.path` when it is imported. Application code imports generated types the same way, not through `t0_provider_sdk.api`.
+The generated code imports its own modules by absolute paths, such as `from tzero.v1.payment import provider_pb2`. So the SDK's `__init__.py` adds `api/` to `sys.path` when it is imported. Application code imports the generated types through `t0_provider_sdk.api`, as the starter and the README do: that path does not depend on what was imported before it. Both paths give the same message classes.

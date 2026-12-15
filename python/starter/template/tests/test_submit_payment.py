@@ -11,12 +11,11 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
-import t0_provider_sdk  # noqa: F401  # puts the generated api/ dir on sys.path, like main.py's import chain
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ivms101.v1.ivms.enum_pb2 import NATURAL_PERSON_NAME_TYPE_CODE_LEGL  # noqa: E402
 from provider.submit_payment import submit_payment  # noqa: E402
+from t0_provider_sdk.api.ivms101.v1.ivms.enum_pb2 import NATURAL_PERSON_NAME_TYPE_CODE_LEGL  # noqa: E402
 from t0_provider_sdk.api.tzero.v1.common.common_pb2 import Decimal  # noqa: E402
 from t0_provider_sdk.api.tzero.v1.payment.network_pb2 import (  # noqa: E402
     CreatePaymentRequest,
