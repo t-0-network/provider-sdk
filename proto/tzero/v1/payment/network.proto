@@ -6,10 +6,10 @@ import "tzero/v1/common/common.proto";
 import "tzero/v1/common/timeout.proto";
 import "tzero/v1/common/payment_attribute.proto";
 import "tzero/v1/common/payment_method.proto";
-import "tzero/v1/common/payment_purpose.proto";
 import "tzero/v1/common/payment_receipt.proto";
 import "tzero/v1/payment/provider.proto";
 import "ivms101/v1/ivms/ivms101.proto";
+import "ivms101/v1/ivms/payment_purpose.proto";
 import "google/protobuf/timestamp.proto";
 import "buf/validate/validate.proto";
 
@@ -327,7 +327,7 @@ message CreatePaymentRequest{
     /**
      * Why the payment is made, and the facts that support it. Passed to the payout provider unchanged.
      */
-    optional tzero.v1.common.PaymentPurpose payment_purpose = 40;
+    optional ivms101.PaymentPurpose payment_purpose = 40;
   }
 }
 
