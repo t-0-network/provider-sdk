@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="T0.ProviderSdk" Version="1.5.3" />
+    <PackageReference Include="T0.ProviderSdk" Version="1.6.0" />
     <PackageReference Include="DotNetEnv" Version="3.2.0" />
   </ItemGroup>
 

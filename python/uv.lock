@@ -740,7 +740,7 @@ wheels = [
 
 [[package]]
 name = "t0-provider-sdk"
-version = "1.5.3"
+version = "1.6.0"
 source = { editable = "sdk" }
 dependencies = [
     { name = "connectrpc" },

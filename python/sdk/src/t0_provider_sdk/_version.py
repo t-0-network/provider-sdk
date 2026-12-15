@@ -3,4 +3,4 @@
 Bumped in lockstep with all other SDKs by the release.yaml workflow.
 """
 
-__version__ = "1.5.3"
+__version__ = "1.6.0"
