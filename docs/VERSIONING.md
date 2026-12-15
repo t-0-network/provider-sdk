@@ -12,7 +12,7 @@ Each ecosystem has up to three places that hold a version. Knowing the category 
 
 ### A) Package-level version
 
-The version field that the package manager (npm / PyPI / Maven Central / NuGet / Go module proxy) consumes. This is what shows up in dependency listings.
+The version field that the package manager (npm / PyPI / JitPack / NuGet / Go module proxy) consumes. This is what shows up in dependency listings.
 
 ### B) Starter-template SDK pin
 

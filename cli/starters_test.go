@@ -161,13 +161,22 @@ func TestRun_GoModulePathReplacement(t *testing.T) {
 	})
 }
 
-func TestJavaTemplate_DeclaresSdkRepository(t *testing.T) {
+func TestJavaTemplate_DeclaresJitPackSdk(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "java", "starter", "template", "build.gradle.kts"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "val sdkRepository = \"jitpack\"") {
-		t.Error(`java starter template no longer contains val sdkRepository = "jitpack"; --repository rewrites that exact line`)
+	// The CLI pins this exact coordinate to its own version (see scaffold.go);
+	// ci-cli.yaml stages the locally built SDK under the same coordinates.
+	for _, want := range []string{`"com.github.t-0-network:provider-sdk:+"`, `maven { url = uri("https://jitpack.io") }`} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("java starter template no longer contains %s", want)
+		}
+	}
+	for _, unwanted := range []string{"sdkRepository", "network.t-0:provider-sdk-java"} {
+		if strings.Contains(string(data), unwanted) {
+			t.Errorf("java starter template still contains %q; the SDK comes only from JitPack", unwanted)
+		}
 	}
 }
 

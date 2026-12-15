@@ -81,7 +81,7 @@ For direct SDK usage without the starter:
 | Go | `github.com/t-0-network/provider-sdk/go` | `go get github.com/t-0-network/provider-sdk/go` |
 | TypeScript | `@t-0/provider-sdk` | `npm install @t-0/provider-sdk` |
 | Python | `t0-provider-sdk` | `uv add t0-provider-sdk` |
-| Java | `network.t-0:provider-sdk-java` | See [Java docs](java/README.md#installation) |
+| Java | `com.github.t-0-network:provider-sdk` | See [Java docs](java/README.md#installation) |
 | C# | `T0.ProviderSdk` | `dotnet add package T0.ProviderSdk` |
 
 ## Security

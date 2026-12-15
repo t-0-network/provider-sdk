@@ -6,25 +6,14 @@ plugins {
 group = "network.t-0"
 version = "1.0.0-SNAPSHOT"
 
-// SDK Repository: "jitpack" (default) or "maven-central"
-val sdkRepository = "jitpack"
-
 repositories {
     mavenCentral()
-    if (sdkRepository == "jitpack") {
-        maven { url = uri("https://jitpack.io") }
-    }
+    maven { url = uri("https://jitpack.io") }
 }
 
 dependencies {
     // T-0 Network SDK
-    implementation(
-        if (sdkRepository == "jitpack") {
-            "com.github.t-0-network:provider-sdk:+"
-        } else {
-            "network.t-0:provider-sdk-java:+"
-        }
-    )
+    implementation("com.github.t-0-network:provider-sdk:+")
 
     // dotenv for loading .env files
     implementation("io.github.cdimascio:dotenv-java:3.2.0")

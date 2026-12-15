@@ -44,7 +44,7 @@ The project name is trimmed and lowercased, spaces become `-`, and characters ou
 | `go` | `--module <path>` -- Go module path, default: the project name | `go run ./cmd` |
 | `node` | -- | `npm install && npm run dev` |
 | `python` | -- | `uv sync && uv run python -m provider.main` |
-| `java` | `--repository jitpack\|maven-central` -- where the SDK is resolved from, default `jitpack` | `./gradlew run` |
+| `java` | -- | `./gradlew run` |
 | `csharp` | -- | `dotnet run` |
 
 Optional for every language:
