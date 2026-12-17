@@ -77,7 +77,7 @@ The gRPC dual path (the framed body, then the uncompressed message without its 5
 - DO NOT push tags directly — the workflow creates and pushes `vX.Y.Z`, `go/vX.Y.Z`, etc.
 - The publish workflow (`publish.yaml`) is triggered automatically by tag push — never trigger it manually
 
-When the user asks to release, trigger it via `gh workflow run release.yaml -f bump=<type> --ref master`. Use `patch` only when the release has nothing but fixes; a release with new API or breaking changes needs `minor` (see [`docs/RELEASE_AND_PUBLISH.md`](docs/RELEASE_AND_PUBLISH.md)). The user's choice of bump wins.
+When the user asks to release, trigger it via `gh workflow run release.yaml -f bump=<type> --ref master`. Choose the bump by "Choosing the bump" in [`docs/RELEASE_AND_PUBLISH.md`](docs/RELEASE_AND_PUBLISH.md): one or two new fields are a `patch`, not a `minor`. The user's choice of bump wins.
 
 ## Dependency updates
 
