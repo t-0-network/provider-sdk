@@ -23,7 +23,7 @@ dependencies {
 
     // Protobuf
     api("com.google.protobuf:protobuf-java:$protobufVersion")
-    api("build.buf:protovalidate:1.3.1")
+    api("build.buf:protovalidate:1.4.0")
 
     // BouncyCastle for crypto (secp256k1, Keccak-256)
     implementation("org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion")
@@ -37,7 +37,7 @@ dependencies {
     testImplementation("org.assertj:assertj-core:3.27.7")
     testImplementation("io.grpc:grpc-testing:$grpcVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("ch.qos.logback:logback-classic:1.6.8")
+    testImplementation("ch.qos.logback:logback-classic:1.6.10")
 }
 
 // Disable buf format and lint checks - proto files are synced from backend and should not be modified

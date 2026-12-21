@@ -16,11 +16,11 @@ dependencies {
     implementation("com.github.t-0-network:provider-sdk:+")
 
     // dotenv for loading .env files
-    implementation("io.github.cdimascio:dotenv-java:3.2.0")
+    implementation("io.github.cdimascio:dotenv-java:3.3.0")
 
     // Logging. jul-to-slf4j matches the SLF4J version logback-classic 1.6.5 uses,
     // so grpc-java's java.util.logging records follow the io.grpc level.
-    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     implementation("org.slf4j:jul-to-slf4j:2.0.20")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
