@@ -30,9 +30,9 @@ dev = [
     "protoc-gen-connectrpc==0.14.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
-    "ruff>=0.17.7",
-    "mypy>=2.4.1",
-    "uvicorn>=0.56.0",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
+    "uvicorn>=0.58.0",
     "waitress>=3.0.2",
     # Serves the ASGI app over h2c in the cross tests, so the shared server cases run over gRPC too.
     "hypercorn>=0.18.0",
